@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLOTTE 2.0 — Gestion de Flotte VTC</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:'Sora',sans-serif;background:#080e1f;color:#e8edf8;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:'Sora',sans-serif;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:'Sora',sans-serif}
+ul{list-style:none}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#0d1528}
+::-webkit-scrollbar-thumb{background:#1e2d4a;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:#3b6bcc}
+
+:root{
+  --bg:#080e1f;--bg1:#0d1528;--bg2:#111d35;--bg3:#162040;
+  --bd:#1e2d4a;--bd2:#253048;
+  --t1:#e8edf8;--t2:#8fa3c8;--t3:#4d6188;
+  --blue:#3b6bcc;--blue2:#5a8af0;--cyan:#00d4ff;
+  --green:#10c97a;--amber:#f5a623;--red:#ef4545;--purple:#8b5cf6;
+  --sw:252px;--sc:68px;--hh:60px;
+  --r:6px;--rm:10px;--rl:14px;--rxl:20px;
+  --sh:0 4px 24px rgba(0,0,0,.45);--shsm:0 2px 8px rgba(0,0,0,.3);
+  --glow:0 0 24px rgba(59,107,204,.2);--tr:.18s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── HIDDEN ── */
+.hidden{display:none!important}
+
+/* ── AUTH ── */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden}
+#auth-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 20% 30%,rgba(59,107,204,.18) 0%,transparent 65%),radial-gradient(ellipse 50% 50% at 80% 70%,rgba(0,212,255,.08) 0%,transparent 60%)}
+.auth-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:50px 50px}
+.auth-box{position:relative;z-index:1;width:100%;max-width:420px;margin:20px;background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rxl);padding:40px;box-shadow:var(--sh),var(--glow);animation:fadeUp .4s ease}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.auth-logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:var(--rm);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.auth-logo-text{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.auth-logo-text span{color:var(--cyan)}
+.auth-title{font-size:24px;font-weight:700;margin-bottom:6px;letter-spacing:-.4px}
+.auth-sub{color:var(--t2);font-size:13px;margin-bottom:28px}
+.auth-role-tabs{display:flex;gap:8px;margin-bottom:24px;background:var(--bg2);border-radius:var(--rm);padding:4px}
+.auth-role-tab{flex:1;padding:8px;border-radius:8px;text-align:center;font-size:13px;font-weight:500;cursor:pointer;transition:var(--tr);color:var(--t3)}
+.auth-role-tab.active{background:var(--blue);color:white}
+.auth-link-hint{margin-top:18px;padding:14px;background:var(--bg2);border-radius:var(--rm);font-size:12px;color:var(--t2);border:1px solid var(--bd);text-align:center}
+
+/* ── FORM ── */
+.fg{margin-bottom:18px}
+.lbl{display:block;font-size:12.5px;font-weight:500;color:var(--t2);margin-bottom:6px}
+.inp{width:100%;background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--rm);color:var(--t1);font-size:13.5px;padding:10px 14px;transition:var(--tr);outline:none}
+.inp:focus{border-color:var(--blue);background:var(--bg3);box-shadow:0 0 0 3px rgba(59,107,204,.15)}
+.inp::placeholder{color:var(--t3)}
+.inp-icon{position:relative}
+.inp-icon .inp{padding-left:40px}
+.inp-icon .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--t3)}
+select.inp{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' viewBox='0 0 24 24' stroke='%238fa3c8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:32px}
+textarea.inp{resize:vertical;min-height:80px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:'Sora',sans-serif;font-size:13.5px;font-weight:500;padding:10px 20px;border-radius:var(--rm);border:none;cursor:pointer;transition:var(--tr);white-space:nowrap;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:white;opacity:0;transition:opacity .15s}
+.btn:hover::after{opacity:.06}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#2a50a0);color:#fff;box-shadow:0 4px 14px rgba(59,107,204,.3)}
+.btn-primary:hover{box-shadow:0 6px 20px rgba(59,107,204,.4)}
+.btn-success{background:linear-gradient(135deg,var(--green),#0a9e5e);color:#fff}
+.btn-danger{background:linear-gradient(135deg,var(--red),#c02020);color:#fff}
+.btn-ghost{background:transparent;color:var(--t2);border:1px solid var(--bd2)}
+.btn-ghost:hover{border-color:var(--t2);color:var(--t1)}
+.btn-sm{font-size:12px;padding:6px 12px}
+.btn-lg{font-size:14.5px;padding:13px 26px;border-radius:var(--rl)}
+.btn-icon{padding:8px}
+.btn-block{width:100%}
+.btn-accent{background:linear-gradient(135deg,var(--cyan),#0099bb);color:#0a1628;font-weight:600}
+
+/* ── LAYOUT ── */
+#app-screen{display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sw);background:var(--bg1);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:.28s cubic-bezier(.4,0,.2,1);overflow:hidden}
+.sidebar.collapsed{width:var(--sc)}
+.sb-head{display:flex;align-items:center;justify-content:space-between;padding:18px 14px;border-bottom:1px solid var(--bd);min-height:68px;flex-shrink:0}
+.sb-logo{display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap}
+.sb-logo-ico{width:34px;height:34px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sb-logo-txt{font-size:16px;font-weight:700;letter-spacing:-.4px;transition:var(--tr)}
+.sb-logo-txt span{color:var(--cyan)}
+.sidebar.collapsed .sb-logo-txt{opacity:0;width:0}
+.sb-toggle{width:26px;height:26px;background:var(--bg2);border:1px solid var(--bd);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);transition:var(--tr);flex-shrink:0}
+.sb-toggle:hover{background:var(--bg3);color:var(--t1)}
+.sidebar.collapsed .sb-toggle{margin:0 auto}
+.sb-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 0}
+.sb-section{margin-bottom:2px}
+.sb-section-lbl{font-size:9.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--t3);padding:8px 18px 4px;white-space:nowrap;overflow:hidden;transition:var(--tr)}
+.sidebar.collapsed .sb-section-lbl{opacity:0}
+.nav-item{display:flex;align-items:center;gap:11px;padding:9px 12px;margin:2px 8px;border-radius:var(--rm);color:var(--t2);cursor:pointer;transition:var(--tr);position:relative;white-space:nowrap;overflow:hidden}
+.nav-item:hover{background:var(--bg2);color:var(--t1)}
+.nav-item.active{background:linear-gradient(135deg,rgba(59,107,204,.2),rgba(0,212,255,.08));color:var(--cyan);border:1px solid rgba(59,107,204,.2)}
+.nav-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--cyan);border-radius:0 3px 3px 0}
+.nav-ico{font-size:17px;flex-shrink:0;width:22px;text-align:center}
+.nav-lbl{font-size:13px;font-weight:500;flex:1;opacity:1;transition:var(--tr)}
+.sidebar.collapsed .nav-lbl{opacity:0;width:0}
+.nav-badge{background:var(--red);color:white;font-size:10px;font-weight:600;padding:2px 5px;border-radius:9999px;min-width:17px;text-align:center;flex-shrink:0;transition:var(--tr)}
+.sidebar.collapsed .nav-badge{display:none}
+.sb-foot{border-top:1px solid var(--bd);padding:10px;flex-shrink:0}
+.user-card{display:flex;align-items:center;gap:9px;padding:9px;border-radius:var(--rm);cursor:pointer;transition:var(--tr);overflow:hidden}
+.user-card:hover{background:var(--bg2)}
+.user-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:white;flex-shrink:0}
+.user-info{overflow:hidden;transition:var(--tr)}
+.user-name{font-size:12.5px;font-weight:600;white-space:nowrap}
+.user-role{font-size:10.5px;color:var(--t3);white-space:nowrap}
+.sidebar.collapsed .user-info{opacity:0;width:0}
+
+/* ── MAIN ── */
+.main{flex:1;margin-left:var(--sw);transition:.28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;min-height:100vh}
+.main.sb-collapsed{margin-left:var(--sc)}
+
+/* ── HEADER ── */
+.header{background:var(--bg1);border-bottom:1px solid var(--bd);height:var(--hh);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:50}
+.hd-left{display:flex;align-items:center;gap:14px}
+.page-title{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.hd-right{display:flex;align-items:center;gap:8px}
+.hd-btn{width:36px;height:36px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rm);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:var(--tr);color:var(--t2);position:relative}
+.hd-btn:hover{background:var(--bg3);color:var(--t1)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid var(--bg1)}
+.role-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:9999px;background:rgba(59,107,204,.15);color:var(--blue2);border:1px solid rgba(59,107,204,.2)}
+
+/* ── CONTENT ── */
+.page-content{flex:1;padding:22px;overflow-y:auto}
+.page-section{animation:fadeIn .25s ease}
+
+/* ── STATS GRID ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rl);padding:18px;position:relative;overflow:hidden;transition:var(--tr)}
+.stat-card:hover{border-color:var(--bd2);transform:translateY(-1px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--stat-color,var(--blue))}
+.stat-ico{font-size:22px;margin-bottom:10px}
+.stat-val{font-size:22px;font-weight:700;letter-spacing:-.5px;margin-bottom:3px}
+.stat-lbl{font-size:12px;color:var(--t2)}
+.stat-trend{font-size:11px;margin-top:6px;font-weight:500}
+.stat-trend.up{color:var(--green)}
+.stat-trend.dn{color:var(--red)}
+
+/* ── CARDS ── */
+.card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden;margin-bottom:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--bd)}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:18px}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{padding:10px 14px;text-align:left;color:var(--t3);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--bd);background:var(--bg2);white-space:nowrap}
+.table td{padding:11px 14px;border-bottom:1px solid var(--bd);color:var(--t1);vertical-align:middle}
+.table tr:last-child td{border-bottom:none}
+.table tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:9999px;font-size:11px;font-weight:500}
+.badge-success{background:rgba(16,201,122,.12);color:var(--green)}
+.badge-warning{background:rgba(245,166,35,.12);color:var(--amber)}
+.badge-danger{background:rgba(239,69,69,.12);color:var(--red)}
+.badge-info{background:rgba(59,107,204,.12);color:var(--blue2)}
+.badge-neutral{background:var(--bg2);color:var(--t2);border:1px solid var(--bd)}
+.sdot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.sdot.active{background:var(--green)}
+.sdot.warn{background:var(--amber)}
+.sdot.danger{background:var(--red)}
+.sdot.neutral{background:var(--t3)}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.gap12{gap:12px}
+.gap16{gap:16px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ── FLEX UTILS ── */
+.flex{display:flex}
+.flex.ai{align-items:center}
+.flex.jb{justify-content:space-between}
+.flex.fc{flex-direction:column}
+.flex.wrap{flex-wrap:wrap}
+.flex.center{align-items:center;justify-content:center}
+.gap8{gap:8px}
+.gap10{gap:10px}
+.flex-1{flex:1}
+
+/* ── AVATAR ── */
+.av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:white;flex-shrink:0}
+
+/* ── VEHICLE CARD ── */
+.vcard{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden;transition:var(--tr)}
+.vcard:hover{border-color:var(--bd2);transform:translateY(-2px);box-shadow:var(--sh)}
+.vcard-img{height:110px;display:flex;align-items:center;justify-content:center;font-size:56px;background:linear-gradient(135deg,var(--bg2),var(--bg3));position:relative}
+.vcard-body{padding:14px}
+.vcard-plate{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;background:var(--bg2);border:1px solid var(--bd);padding:4px 10px;border-radius:5px;display:inline-block;margin-bottom:8px}
+.vcard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin:10px 0}
+.vcard-grid>div span{color:var(--t3);font-size:11px;display:block}
+
+/* ── DRIVER CARD ── */
+.dcard{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rl);padding:14px;transition:var(--tr)}
+.dcard:hover{border-color:var(--bd2)}
+
+/* ── MODAL ── */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:var(--tr)}
+.modal-ov.active{opacity:1;pointer-events:all}
+.modal{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rxl);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;transform:scale(.96) translateY(10px);transition:var(--tr);box-shadow:var(--sh)}
+.modal-ov.active .modal{transform:scale(1) translateY(0)}
+.modal.lg{max-width:740px}
+.modal.sm{max-width:400px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg1);z-index:1}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{width:30px;height:30px;background:var(--bg2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);font-size:14px;transition:var(--tr)}
+.modal-close:hover{background:var(--bg3);color:var(--t1)}
+.modal-body{padding:22px}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--bd);display:flex;gap:10px;justify-content:flex-end}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rm);padding:12px 16px;display:flex;align-items:center;gap:10px;min-width:260px;max-width:340px;pointer-events:all;box-shadow:var(--sh);animation:slideInRight .3s ease}
+@keyframes slideInRight{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── ALERTS ── */
+.alert{border-radius:var(--rm);padding:12px 16px;font-size:13px;border:1px solid;display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.alert-info{background:rgba(59,107,204,.08);border-color:rgba(59,107,204,.2);color:var(--blue2)}
+.alert-success{background:rgba(16,201,122,.08);border-color:rgba(16,201,122,.2);color:var(--green)}
+.alert-warning{background:rgba(245,166,35,.08);border-color:rgba(245,166,35,.2);color:var(--amber)}
+.alert-danger{background:rgba(239,69,69,.08);border-color:rgba(239,69,69,.2);color:var(--red)}
+
+/* ── PROGRESS ── */
+.progress{height:5px;background:var(--bg3);border-radius:9999px;overflow:hidden}
+.progress-bar{height:100%;border-radius:9999px;transition:.4s ease}
+
+/* ── TIMELINE ── */
+.timeline{display:flex;flex-direction:column;gap:2px}
+.tl-item{display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);margin-top:5px;flex-shrink:0}
+.tl-time{font-size:11px;color:var(--t3);white-space:nowrap;min-width:60px}
+.tl-content{flex:1;font-size:13px}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:48px 20px;color:var(--t3)}
+.empty-ico{font-size:40px;margin-bottom:12px}
+.empty-title{font-size:15px;font-weight:600;color:var(--t2);margin-bottom:6px}
+
+/* ── CHAT ── */
+.chat-win{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--rl);display:flex;flex-direction:column;overflow:hidden}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:300px;max-height:500px}
+.chat-msg{display:flex;gap:10px;align-items:flex-start}
+.chat-msg.user{flex-direction:row-reverse}
+.bubble{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;font-size:13px;max-width:80%}
+.chat-msg.user .bubble{background:linear-gradient(135deg,rgba(59,107,204,.2),rgba(0,212,255,.08));border-color:rgba(59,107,204,.3)}
+.chat-inp-area{display:flex;gap:8px;padding:12px;border-top:1px solid var(--bd)}
+.chat-inp{flex:1;background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--rm);color:var(--t1);font-size:13px;padding:10px 14px;outline:none}
+.chat-inp:focus{border-color:var(--blue)}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--bg2);border-radius:var(--rm);padding:3px;gap:2px}
+.tab{padding:7px 14px;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--t3);transition:var(--tr);white-space:nowrap}
+.tab.active{background:var(--blue);color:white}
+
+/* ── SEARCH BAR ── */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rm);padding:8px 14px;flex:1;max-width:320px}
+.search-bar input{background:none;border:none;outline:none;color:var(--t1);font-size:13px;flex:1;font-family:'Sora',sans-serif}
+.search-bar input::placeholder{color:var(--t3)}
+
+/* ── SECTION TITLE ── */
+.section-title{font-size:13px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px;margin-top:4px}
+
+/* ── UTILS ── */
+.fw5{font-weight:500}.fw6{font-weight:600}.fw7{font-weight:700}
+.fs11{font-size:11px}.fs12{font-size:12px}.fs13{font-size:13px}.fs14{font-size:14px}.fs16{font-size:16px}.fs18{font-size:18px}.fs22{font-size:22px}
+.c1{color:var(--t1)}.c2{color:var(--t2)}.c3{color:var(--t3)}
+.cblue{color:var(--blue2)}.ccyan{color:var(--cyan)}.cgreen{color:var(--green)}.camber{color:var(--amber)}.cred{color:var(--red)}
+.mb4{margin-bottom:4px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}.mb20{margin-bottom:20px}.mb24{margin-bottom:24px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+.p8{padding:8px}.p12{padding:12px}.p14{padding:14px}.p16{padding:16px}.p18{padding:18px}
+.rounded{border-radius:var(--rm)}
+.bg2{background:var(--bg2)}.bg3{background:var(--bg3)}
+.border{border:1px solid var(--bd)}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── MOBILE ── */
+#mob-menu{display:none!important}
+@media(max-width:900px){
+  #mob-menu{display:flex!important}
+  .sidebar{left:-100%}
+  .sidebar.mob-open{left:0}
+  .main{margin-left:0!important}
+  .g2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+
+/* ── OWNER PORTAL ACCENT ── */
+.owner-accent-card{background:linear-gradient(135deg,rgba(59,107,204,.12),rgba(0,212,255,.06));border:1px solid rgba(59,107,204,.25);border-radius:var(--rl);padding:20px}
+
+/* ── ADMIN TAGS ── */
+.admin-only-section{border:1px dashed rgba(59,107,204,.3);border-radius:var(--rl);background:rgba(59,107,204,.03)}
+
+/* ── LINK BADGE ── */
+.link-box{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rm);padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--cyan);word-break:break-all}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-wrap{position:relative;width:40px;height:22px;flex-shrink:0;cursor:pointer}
+.toggle-inp{opacity:0;position:absolute;width:0;height:0}
+.toggle-track{position:absolute;inset:0;background:var(--bd2);border-radius:11px;transition:var(--tr)}
+.toggle-inp:checked~.toggle-track{background:var(--blue)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:16px;height:16px;background:white;border-radius:50%;transition:var(--tr)}
+.toggle-inp:checked~.toggle-track~.toggle-thumb,.toggle-inp:checked+.toggle-track+.toggle-thumb{left:21px}
+
+/* card accent border top color */
+.card.green::before,.stat-card.green{--stat-color:var(--green)}
+.card.amber::before,.stat-card.amber{--stat-color:var(--amber)}
+.card.red::before,.stat-card.red{--stat-color:var(--red)}
+.card.cyan::before,.stat-card.cyan{--stat-color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen">
+  <div class="auth-grid"></div>
+  <div class="auth-box" id="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🚗</div>
+      <div class="auth-logo-text">FLOTTE <span>2.0</span></div>
+    </div>
+    <h1 class="auth-title" id="auth-title">Connexion</h1>
+    <p class="auth-sub" id="auth-sub">Accédez à votre espace de gestion de flotte</p>
+    <!-- Role tabs -->
+    <div class="auth-role-tabs" id="role-tabs">
+      <div class="auth-role-tab active" onclick="switchRole('admin')" id="tab-admin">🔑 Administrateur</div>
+      <div class="auth-role-tab" onclick="switchRole('owner')" id="tab-owner">🏢 Propriétaire</div>
+    </div>
+    <div id="auth-form-admin">
+      <div class="fg"><label class="lbl">Email</label>
+        <div class="inp-icon"><span class="ico">📧</span><input type="email" class="inp" id="l-email" placeholder="votre@email.com"></div>
+      </div>
+      <div class="fg"><label class="lbl">Mot de passe</label>
+        <div class="inp-icon"><span class="ico">🔒</span><input type="password" class="inp" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" onclick="doLogin()">Se connecter →</button>
+    </div>
+    <div id="auth-form-owner" class="hidden">
+      <div class="fg"><label class="lbl">Email</label>
+        <div class="inp-icon"><span class="ico">📧</span><input type="email" class="inp" id="lo-email" placeholder="votre@email.com"></div>
+      </div>
+      <div class="fg"><label class="lbl">Mot de passe</label>
+        <div class="inp-icon"><span class="ico">🔒</span><input type="password" class="inp" id="lo-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLoginOwner()"></div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" onclick="doLoginOwner()">Accéder à mon espace →</button>
+      <div class="auth-link-hint mt12" id="owner-link-hint" style="display:none">
+        <div class="fs11 c2 mb8">Ou utilisez votre lien d'accès direct :</div>
+        <div class="link-box" id="hint-link"></div>
+      </div>
+    </div>
+    <div style="margin-top:18px;text-align:center">
+      <p style="font-size:11px;color:var(--t3)">FLOTTE 2.0 · Gestion de flotte VTC</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP SCREEN ===================== -->
+<div id="app-screen" class="hidden">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-logo">
+        <div class="sb-logo-ico">🚗</div>
+        <div class="sb-logo-txt">FLOTTE <span>2.0</span></div>
+      </div>
+      <div class="sb-toggle" onclick="sbToggle()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sb-nav"></nav>
+    <div class="sb-foot">
+      <div class="user-card" onclick="doLogout()">
+        <div class="user-av" id="user-av">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">—</div>
+          <div class="user-role" id="user-role">—</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main" id="main">
+    <header class="header">
+      <div class="hd-left">
+        <button class="hd-btn" id="mob-menu" onclick="sbToggleMobile()">☰</button>
+        <h1 class="page-title" id="page-title">Tableau de Bord</h1>
+      </div>
+      <div class="hd-right">
+        <span class="role-badge" id="role-badge">Admin</span>
+        <button class="hd-btn" onclick="navigate('alerts')" id="hd-alerts">🔔<span class="notif-dot"></span></button>
+        <button class="hd-btn" onclick="doLogout()">🚪</button>
+      </div>
+    </header>
+    <div id="page-content" class="page-content"></div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+'use strict';
+// ================================================================
+// STORAGE LAYER — toutes données dans localStorage
+// ================================================================
+const DB = {
+  key: 'flotte2_db',
+  get() {
+    try { return JSON.parse(localStorage.getItem(this.key)) || this.defaults(); }
+    catch(e) { return this.defaults(); }
+  },
+  set(data) { localStorage.setItem(this.key, JSON.stringify(data)); },
+  defaults() {
+    return {
+      // Compte admin unique
+      admin: { email: 'ngaryservicepro@gmail.com', password: 'Ngary@2024', name: 'Ngary Admin', initials: 'NG' },
+      // Propriétaires (clients)
+      owners: [],
+      // Données de flotte
+      vehicles: [],
+      drivers: [],
+      versements: [],
+      depenses: [],
+      alerts: [],
+    };
+  },
+  save(key, val) {
+    const d = this.get();
+    d[key] = val;
+    this.set(d);
+  },
+  push(key, item) {
+    const d = this.get();
+    if (!d[key]) d[key] = [];
+    d[key].push(item);
+    this.set(d);
+    return item;
+  },
+  update(key, id, patch) {
+    const d = this.get();
+    const idx = d[key].findIndex(x => x.id === id);
+    if (idx !== -1) { d[key][idx] = { ...d[key][idx], ...patch }; this.set(d); }
+  },
+  remove(key, id) {
+    const d = this.get();
+    d[key] = d[key].filter(x => x.id !== id);
+    this.set(d);
+  },
+  genId(prefix) { return prefix + Date.now().toString(36).toUpperCase(); }
+};
+
+// ================================================================
+// APP STATE
+// ================================================================
+const App = {
+  currentUser: null, // { email, name, role: 'admin'|'owner', ownerId? }
+  currentPage: 'dashboard',
+  charts: {},
+};
+
+// ================================================================
+// AUTH
+// ================================================================
+let _currentRole = 'admin';
+
+function switchRole(role) {
+  _currentRole = role;
+  document.getElementById('tab-admin').classList.toggle('active', role === 'admin');
+  document.getElementById('tab-owner').classList.toggle('active', role === 'owner');
+  document.getElementById('auth-form-admin').classList.toggle('hidden', role !== 'admin');
+  document.getElementById('auth-form-owner').classList.toggle('hidden', role !== 'owner');
+}
+
+function doLogin() {
+  const email = (document.getElementById('l-email')?.value || '').trim();
+  const pass = (document.getElementById('l-pass')?.value || '').trim();
+  if (!email || !pass) { toast('Remplissez tous les champs', 'error'); return; }
+  const db = DB.get();
+  if (email === db.admin.email && pass === db.admin.password) {
+    App.currentUser = { email, name: db.admin.name, initials: db.admin.initials, role: 'admin' };
+    startApp();
+    toast('Bienvenue, ' + db.admin.name + ' 👋', 'success');
+  } else {
+    toast('Email ou mot de passe incorrect', 'error');
+  }
+}
+
+function doLoginOwner() {
+  const email = (document.getElementById('lo-email')?.value || '').trim();
+  const pass = (document.getElementById('lo-pass')?.value || '').trim();
+  if (!email || !pass) { toast('Remplissez tous les champs', 'error'); return; }
+  const db = DB.get();
+  const owner = db.owners.find(o => o.email === email && o.password === pass && o.status === 'active');
+  if (owner) {
+    App.currentUser = { email, name: owner.name, initials: initials(owner.name), role: 'owner', ownerId: owner.id };
+    startApp();
+    toast('Bienvenue, ' + owner.name + ' 👋', 'success');
+  } else {
+    toast('Accès refusé ou compte inactif', 'error');
+  }
+}
+
+// Login via lien unique: /index.html?token=OID123
+function checkDirectLink() {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token');
+  if (!token) return false;
+  const db = DB.get();
+  const owner = db.owners.find(o => o.linkToken === token && o.status === 'active');
+  if (owner) {
+    App.currentUser = { email: owner.email, name: owner.name, initials: initials(owner.name), role: 'owner', ownerId: owner.id };
+    startApp();
+    toast('Connexion automatique : ' + owner.name, 'success');
+    return true;
+  }
+  return false;
+}
+
+function doLogout() {
+  App.currentUser = null;
+  Object.values(App.charts).forEach(c => { try { c.destroy(); } catch(e) {} });
+  App.charts = {};
+  document.getElementById('app-screen').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  // Reset form
+  ['l-email','l-pass','lo-email','lo-pass'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  switchRole('admin');
+}
+
+function startApp() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.remove('hidden');
+  const u = App.currentUser;
+  document.getElementById('user-av').textContent = u.initials;
+  document.getElementById('user-name').textContent = u.name;
+  document.getElementById('user-role').textContent = u.role === 'admin' ? 'Super Admin · ngary.com' : 'Propriétaire';
+  document.getElementById('role-badge').textContent = u.role === 'admin' ? '🔑 Admin' : '🏢 Propriétaire';
+  if (window.innerWidth <= 900) document.getElementById('mob-menu').style.display = 'flex';
+  buildNav();
+  navigate(u.role === 'admin' ? 'dashboard' : 'owner-portal');
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+const ADMIN_PAGES = {
+  dashboard: { label: 'Tableau de Bord', icon: '📊', section: 'Principal' },
+  vehicles: { label: 'Véhicules', icon: '🚗', section: 'Flotte' },
+  drivers: { label: 'Chauffeurs', icon: '👤', section: 'Flotte' },
+  versements: { label: 'Versements', icon: '💳', section: 'Finance', badge: () => DB.get().versements.filter(v=>v.status==='pending').length },
+  depenses: { label: 'Dépenses', icon: '💸', section: 'Finance' },
+  analyse: { label: 'Analyse', icon: '📈', section: 'Analytique' },
+  rapports: { label: 'Rapports', icon: '📋', section: 'Analytique' },
+  alerts: { label: 'Alertes', icon: '🔔', section: 'Opérations', badge: () => DB.get().alerts.filter(a=>!a.read).length },
+  acces: { label: 'Gestion Accès', icon: '🔐', section: 'Administration' },
+  chatbot: { label: 'Assistant IA', icon: '🤖', section: 'Administration' },
+  parametres: { label: 'Paramètres', icon: '⚙️', section: 'Administration' },
+};
+
+const OWNER_PAGES = {
+  'owner-portal': { label: 'Mon Espace', icon: '🏢', section: 'Accueil' },
+  'owner-vehicles': { label: 'Mes Véhicules', icon: '🚗', section: 'Flotte' },
+  'owner-versements': { label: 'Versements', icon: '💳', section: 'Finance' },
+  'owner-depenses': { label: 'Dépenses', icon: '💸', section: 'Finance' },
+  'owner-rapports': { label: 'Mes Rapports', icon: '📋', section: 'Analytique' },
+};
+
+function buildNav() {
+  const nav = document.getElementById('sb-nav');
+  const pages = App.currentUser.role === 'admin' ? ADMIN_PAGES : OWNER_PAGES;
+  let html = ''; let lastSection = '';
+  for (const [key, cfg] of Object.entries(pages)) {
+    if (cfg.section !== lastSection) {
+      html += `<div class="sb-section"><div class="sb-section-lbl">${cfg.section}</div>`;
+      lastSection = cfg.section;
+    }
+    const badge = cfg.badge ? cfg.badge() : 0;
+    html += `<div class="nav-item" data-page="${key}" onclick="navigate('${key}')">
+      <span class="nav-ico">${cfg.icon}</span>
+      <span class="nav-lbl">${cfg.label}</span>
+      ${badge > 0 ? `<span class="nav-badge">${badge}</span>` : ''}
+    </div></div>`;
+  }
+  nav.innerHTML = html;
+}
+
+function navigate(page) {
+  App.currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  const titles = {
+    dashboard:'Tableau de Bord', vehicles:'Véhicules', drivers:'Chauffeurs',
+    versements:'Versements', depenses:'Dépenses', analyse:'Analyse',
+    rapports:'Rapports', alerts:'Alertes', acces:'Gestion Accès',
+    chatbot:'Assistant IA', parametres:'Paramètres',
+    'owner-portal':'Mon Espace', 'owner-vehicles':'Mes Véhicules',
+    'owner-versements':'Versements', 'owner-depenses':'Dépenses',
+    'owner-rapports':'Mes Rapports'
+  };
+  const titleEl = document.getElementById('page-title');
+  if (titleEl) titleEl.textContent = titles[page] || page;
+  const content = document.getElementById('page-content');
+  Object.values(App.charts).forEach(c => { try { c.destroy(); } catch(e) {} });
+  App.charts = {};
+  if (content) {
+    content.innerHTML = '';
+    Pages[page] ? Pages[page]() : (content.innerHTML = '<div class="empty"><div class="empty-ico">🚧</div><div class="empty-title">Page en construction</div></div>');
+    content.scrollTop = 0;
+  }
+}
+
+// ================================================================
+// SIDEBAR
+// ================================================================
+function sbToggle() {
+  const sb = document.getElementById('sidebar');
+  const main = document.getElementById('main');
+  sb.classList.toggle('collapsed');
+  main.classList.toggle('sb-collapsed');
+  localStorage.setItem('sbCollapsed', sb.classList.contains('collapsed'));
+}
+
+function sbToggleMobile() {
+  document.getElementById('sidebar').classList.toggle('mob-open');
+}
+
+// ================================================================
+// MODAL
+// ================================================================
+const Modal = {
+  create({ id, title, content, footer, size = '' }) {
+    document.getElementById(id)?.remove();
+    const html = `<div class="modal-ov" id="${id}" onclick="if(event.target===this)Modal.close('${id}')">
+      <div class="modal ${size}">
+        <div class="modal-head">
+          <span class="modal-title">${title}</span>
+          <div class="modal-close" onclick="Modal.close('${id}')">✕</div>
+        </div>
+        <div class="modal-body">${content}</div>
+        ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+    setTimeout(() => document.getElementById(id)?.classList.add('active'), 10);
+  },
+  close(id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('active'); setTimeout(() => el.remove(), 200); }
+  }
+};
+
+// ================================================================
+// TOAST
+// ================================================================
+function toast(msg, type = 'info', dur = 3500) {
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const colors = { success: 'var(--green)', error: 'var(--red)', warning: 'var(--amber)', info: 'var(--blue2)' };
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderLeft = `3px solid ${colors[type]}`;
+  el.innerHTML = `<span>${icons[type]}</span><span style="flex:1;font-size:13px">${msg}</span><span onclick="this.parentElement.remove()" style="cursor:pointer;color:var(--t3);font-size:14px">✕</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.animation = 'slideInRight .25s reverse'; setTimeout(() => el.remove(), 220); }, dur);
+}
+
+// ================================================================
+// UTILS
+// ================================================================
+function fmt(n) { return new Intl.NumberFormat('fr-SN').format(Math.round(n)) + ' FCFA'; }
+function fmtDate(d) { if (!d) return '—'; return new Date(d).toLocaleDateString('fr-SN', { day:'2-digit', month:'2-digit', year:'numeric' }); }
+function initials(name) { return (name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2); }
+function avatarColor(name) {
+  const cols = ['#3b6bcc','#10c97a','#f5a623','#ef4545','#8b5cf6','#ec4899','#00d4ff','#059669'];
+  return cols[(name||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0) % cols.length];
+}
+function statusBadge(s) {
+  const m = {
+    active: `<span class="badge badge-success"><span class="sdot active"></span> Actif</span>`,
+    inactive: `<span class="badge badge-neutral"><span class="sdot neutral"></span> Inactif</span>`,
+    maintenance: `<span class="badge badge-warning"><span class="sdot warn"></span> Maintenance</span>`,
+    suspended: `<span class="badge badge-danger"><span class="sdot danger"></span> Suspendu</span>`,
+    paid: `<span class="badge badge-success">✓ Payé</span>`,
+    pending: `<span class="badge badge-warning">⏳ En attente</span>`,
+    overdue: `<span class="badge badge-danger">⚠ En retard</span>`,
+  };
+  return m[s] || `<span class="badge badge-neutral">${s}</span>`;
+}
+function today() { return new Date().toISOString().slice(0,10); }
+function genToken() { return 'TK' + Math.random().toString(36).slice(2,10).toUpperCase(); }
+function baseUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+// ================================================================
+// CHART HELPERS
+// ================================================================
+const chartDef = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: {
+    legend: { labels: { color:'#8fa3c8', font:{ family:"'Sora',sans-serif", size:11 }, padding:14, usePointStyle:true }},
+    tooltip: { backgroundColor:'#111d35', borderColor:'#1e2d4a', borderWidth:1,
+      titleFont:{family:"'Sora',sans-serif",size:12,weight:'600'}, bodyFont:{family:"'Sora',sans-serif",size:11},
+      titleColor:'#e8edf8', bodyColor:'#8fa3c8', padding:10, cornerRadius:8 }
+  },
+  scales: {
+    x:{ grid:{color:'rgba(255,255,255,.04)',drawBorder:false}, ticks:{color:'#8fa3c8',font:{family:"'Sora',sans-serif",size:10}} },
+    y:{ grid:{color:'rgba(255,255,255,.04)',drawBorder:false}, ticks:{color:'#8fa3c8',font:{family:"'Sora',sans-serif",size:10}} }
+  }
+};
+
+function mkChart(id, cfg) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (App.charts[id]) App.charts[id].destroy();
+  App.charts[id] = new Chart(ctx, cfg);
+}
+
+// ================================================================
+// PAGES — ADMIN
+// ================================================================
+const Pages = {};
+
+// ── DASHBOARD ──
+Pages.dashboard = function() {
+  const db = DB.get();
+  const totalV = db.versements.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const totalD = db.depenses.reduce((s,d)=>s+d.amount,0);
+  const activeVeh = db.vehicles.filter(v=>v.status==='active').length;
+  const activeDrv = db.drivers.filter(d=>d.status==='active').length;
+  const pendingV = db.versements.filter(v=>v.status==='pending').length;
+
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb20 flex wrap gap8">
+      <div>
+        <h2 class="fw7 fs16 mb4">Vue d'ensemble</h2>
+        <p class="c3 fs12">${new Date().toLocaleDateString('fr-SN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+      </div>
+      <div class="flex gap8">
+        <button class="btn btn-ghost btn-sm" onclick="navigate('rapports')">📋 Rapports</button>
+        <button class="btn btn-primary btn-sm" onclick="navigate('versements')">+ Versement</button>
+      </div>
+    </div>
+
+    <div class="stats-grid mb16">
+      <div class="stat-card" style="--stat-color:var(--cyan)">
+        <div class="stat-ico">💰</div>
+        <div class="stat-val ccyan">${db.versements.length === 0 ? '0' : fmt(totalV)}</div>
+        <div class="stat-lbl">Versements encaissés</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--red)">
+        <div class="stat-ico">💸</div>
+        <div class="stat-val cred">${fmt(totalD)}</div>
+        <div class="stat-lbl">Dépenses totales</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--green)">
+        <div class="stat-ico">🚗</div>
+        <div class="stat-val cgreen">${activeVeh}/${db.vehicles.length}</div>
+        <div class="stat-lbl">Véhicules actifs</div>
+      </div>
+      <div class="stat-card" style="--stat-color:var(--purple)">
+        <div class="stat-ico">👤</div>
+        <div class="stat-val" style="color:var(--purple)">${activeDrv}</div>
+        <div class="stat-lbl">Chauffeurs actifs</div>
+      </div>
+    </div>
+
+    ${db.vehicles.length === 0 ? `
+    <div class="card mb16">
+      <div class="card-body">
+        <div class="empty">
+          <div class="empty-ico">🚗</div>
+          <div class="empty-title">Aucune donnée pour l'instant</div>
+          <p class="fs12 c3 mb16">Commencez par ajouter vos véhicules, chauffeurs et propriétaires</p>
+          <div class="flex gap8" style="justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="navigate('vehicles')">+ Ajouter véhicule</button>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('drivers')">+ Ajouter chauffeur</button>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('acces')">+ Créer propriétaire</button>
+          </div>
+        </div>
+      </div>
+    </div>` : `
+    <div class="g2 mb16">
+      <div class="card">
+        <div class="card-head"><span class="card-title">📊 Revenus vs Dépenses</span></div>
+        <div class="card-body" style="height:220px"><canvas id="ch-revdep"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">🚗 Répartition par véhicule</span></div>
+        <div class="card-body" style="height:220px"><canvas id="ch-veh"></canvas></div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><span class="card-title">💳 Versements récents</span><button class="btn btn-ghost btn-sm" onclick="navigate('versements')">Voir tout →</button></div>
+        <div class="tw"><table class="table">
+          <thead><tr><th>Véhicule</th><th>Chauffeur</th><th>Montant</th><th>Statut</th></tr></thead>
+          <tbody>${db.versements.slice(-5).reverse().map(vs=>{
+            const v=db.vehicles.find(x=>x.id===vs.vehicleId);
+            const d=db.drivers.find(x=>x.id===vs.driverId);
+            return `<tr><td><span class="mono fs12">${v?.plate||'—'}</span></td><td>${d?.name||'—'}</td><td class="fw6 ccyan">${fmt(vs.amount)}</td><td>${statusBadge(vs.status)}</td></tr>`;
+          }).join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">🔔 Alertes <span class="nav-badge" style="position:static;margin-left:6px">${db.alerts.filter(a=>!a.read).length}</span></span><button class="btn btn-ghost btn-sm" onclick="navigate('alerts')">Voir tout →</button></div>
+        <div class="card-body flex fc gap8">
+          ${db.alerts.slice(-4).reverse().map(a=>`
+          <div class="alert alert-${a.type}" style="${a.read?'opacity:.6':''}">
+            <div style="flex:1"><div class="fw6 fs12 mb4">${a.title}</div><div class="fs11">${a.message}</div></div>
+            <span class="fs11 c3 flex-shrink:0">${a.time||''}</span>
+          </div>`).join('') || '<p class="c3 fs12">Aucune alerte</p>'}
+        </div>
+      </div>
+    </div>`}
+
+    ${pendingV > 0 ? `<div class="alert alert-warning mt16">⏳ <strong>${pendingV} versement(s)</strong> en attente de confirmation. <button class="btn btn-ghost btn-sm" onclick="navigate('versements')">Voir →</button></div>` : ''}
+  </div>`);
+
+  if (db.vehicles.length > 0) {
+    setTimeout(() => {
+      const owners = [...new Set(db.vehicles.map(v=>v.ownerName))];
+      const revByOwner = owners.map(o => db.versements.filter(vs => {
+        const v = db.vehicles.find(x=>x.id===vs.vehicleId);
+        return v?.ownerName===o && vs.status==='paid';
+      }).reduce((s,vs)=>s+vs.amount,0));
+      const depByOwner = owners.map(o => db.depenses.filter(d => {
+        const v = db.vehicles.find(x=>x.id===d.vehicleId);
+        return v?.ownerName===o;
+      }).reduce((s,d)=>s+d.amount,0));
+
+      mkChart('ch-revdep', { type:'bar', data:{ labels:owners.length?owners:['Aucune donnée'],
+        datasets:[
+          {label:'Versements',data:revByOwner.length?revByOwner:[0],backgroundColor:'rgba(59,107,204,.7)',borderRadius:5,borderSkipped:false},
+          {label:'Dépenses',data:depByOwner.length?depByOwner:[0],backgroundColor:'rgba(239,69,69,.5)',borderRadius:5,borderSkipped:false}
+        ]
+      }, options:{...chartDef}});
+
+      const vehPlates = db.vehicles.map(v=>v.plate);
+      const vehRevs = db.vehicles.map(v=>db.versements.filter(vs=>vs.vehicleId===v.id&&vs.status==='paid').reduce((s,vs)=>s+vs.amount,0));
+      mkChart('ch-veh', { type:'doughnut', data:{ labels:vehPlates,
+        datasets:[{data:vehRevs, backgroundColor:['rgba(59,107,204,.8)','rgba(0,212,255,.8)','rgba(16,201,122,.8)','rgba(245,166,35,.8)','rgba(139,92,246,.8)','rgba(236,72,153,.8)'],borderWidth:0,hoverOffset:6}]
+      }, options:{...chartDef,scales:{},cutout:'68%',plugins:{...chartDef.plugins,tooltip:{...chartDef.plugins.tooltip,callbacks:{label:ctx=>` ${fmt(ctx.parsed)}`}}}}});
+    }, 50);
+  }
+};
+
+// ── VEHICLES ──
+Pages.vehicles = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb16 flex wrap gap8">
+      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Rechercher un véhicule..." id="veh-search" oninput="filterVehicles(this.value)"></div>
+      <div class="flex gap8">
+        <select class="inp" style="width:160px" onchange="filterVehicles(document.getElementById('veh-search').value,this.value)">
+          <option value="">Tous statuts</option><option value="active">Actif</option><option value="maintenance">Maintenance</option><option value="inactive">Inactif</option>
+        </select>
+        <button class="btn btn-primary" onclick="modalAddVehicle()">+ Ajouter véhicule</button>
+      </div>
+    </div>
+    <div class="stats-grid mb16">
+      ${[
+        {l:'Total véhicules',v:db.vehicles.length,i:'🚗',c:'var(--blue)'},
+        {l:'Actifs',v:db.vehicles.filter(v=>v.status==='active').length,i:'✅',c:'var(--green)'},
+        {l:'Maintenance',v:db.vehicles.filter(v=>v.status==='maintenance').length,i:'🔧',c:'var(--amber)'},
+        {l:'Inactifs',v:db.vehicles.filter(v=>v.status==='inactive').length,i:'⏸',c:'var(--red)'},
+      ].map(s=>`<div class="stat-card" style="--stat-color:${s.c}"><div class="stat-ico">${s.i}</div><div class="stat-val">${s.v}</div><div class="stat-lbl">${s.l}</div></div>`).join('')}
+    </div>
+    <div id="vehicles-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">
+      ${db.vehicles.map(v=>vehicleCard(v)).join('') || `<div style="grid-column:1/-1"><div class="empty"><div class="empty-ico">🚗</div><div class="empty-title">Aucun véhicule enregistré</div><p class="fs12 c3 mb12">Ajoutez votre premier véhicule</p><button class="btn btn-primary btn-sm" onclick="modalAddVehicle()">+ Ajouter</button></div></div>`}
+    </div>
+  </div>`);
+};
+
+function vehicleCard(v) {
+  const db = DB.get();
+  const driver = db.drivers.find(d=>d.vehicleId===v.id);
+  const totalVers = db.versements.filter(vs=>vs.vehicleId===v.id&&vs.status==='paid').reduce((s,vs)=>s+vs.amount,0);
+  return `<div class="vcard">
+    <div class="vcard-img" style="position:relative">
+      🚗
+      <div style="position:absolute;top:10px;right:10px">${statusBadge(v.status)}</div>
+    </div>
+    <div class="vcard-body">
+      <div class="vcard-plate">${v.plate}</div>
+      <div class="fw6 fs14 mb4">${v.brand} ${v.model} <span class="c3">${v.year}</span></div>
+      <div class="vcard-grid">
+        <div><span>Chauffeur</span>${driver?.name||'<em class="c3 fs11">Non assigné</em>'}</div>
+        <div><span>Km</span><span class="mono">${(v.km||0).toLocaleString('fr-SN')}</span></div>
+        <div><span>Propriétaire</span>${v.ownerName||'—'}</div>
+        <div><span>Revenus</span><span class="ccyan fw6">${(totalVers/1000).toFixed(0)}k FCFA</span></div>
+      </div>
+      <div class="flex gap8 mt8">
+        <button class="btn btn-ghost btn-sm flex-1" onclick="vehicleDetail('${v.id}')">Détails</button>
+        <button class="btn btn-primary btn-sm flex-1" onclick="modalAddVersement('${v.id}')">+ Versement</button>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="deleteVehicle('${v.id}')">🗑</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filterVehicles(q='', status='') {
+  const db = DB.get();
+  let list = db.vehicles;
+  if (q) list = list.filter(v=>(v.plate+v.brand+v.model+v.ownerName).toLowerCase().includes(q.toLowerCase()));
+  if (status) list = list.filter(v=>v.status===status);
+  const grid = document.getElementById('vehicles-grid');
+  if (grid) grid.innerHTML = list.length ? list.map(v=>vehicleCard(v)).join('') : '<div class="empty"><div class="empty-ico">🔍</div><div class="empty-title">Aucun résultat</div></div>';
+}
+
+function vehicleDetail(id) {
+  const db = DB.get();
+  const v = db.vehicles.find(x=>x.id===id);
+  if (!v) return;
+  const driver = db.drivers.find(d=>d.vehicleId===id);
+  const versements = db.versements.filter(vs=>vs.vehicleId===id);
+  const depenses = db.depenses.filter(d=>d.vehicleId===id);
+  const totalV = versements.filter(vs=>vs.status==='paid').reduce((s,vs)=>s+vs.amount,0);
+  const totalD = depenses.reduce((s,d)=>s+d.amount,0);
+  Modal.create({ id:'modal-veh-detail', title:`🚗 ${v.brand} ${v.model} — ${v.plate}`, size:'lg',
+    content:`
+    <div class="g2 mb16">
+      <div class="bg2 p14 rounded border">
+        <div class="fs11 fw6 c3 mb8">INFORMATIONS</div>
+        ${[['Immatriculation',`<span class="mono">${v.plate}</span>`],['Marque/Modèle',`${v.brand} ${v.model}`],['Année',v.year],['Carburant',v.fuel||'—'],['Kilométrage',`<span class="mono">${(v.km||0).toLocaleString('fr-SN')} km</span>`],['Propriétaire',v.ownerName||'—'],['Statut',statusBadge(v.status)]].map(([l,val])=>`<div class="flex jb ai fs12" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span class="c3">${l}</span><span>${val}</span></div>`).join('')}
+      </div>
+      <div>
+        <div class="stat-card mb10" style="--stat-color:var(--cyan)"><div class="stat-ico">💰</div><div class="stat-val ccyan">${fmt(totalV)}</div><div class="stat-lbl">Total versé</div></div>
+        <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">💸</div><div class="stat-val cred">${fmt(totalD)}</div><div class="stat-lbl">Total dépenses</div></div>
+      </div>
+    </div>
+    ${driver?`<div class="bg2 p14 rounded border mb16"><div class="fs11 fw6 c3 mb10">CHAUFFEUR ASSIGNÉ</div><div class="flex gap10 ai"><div class="av" style="background:${avatarColor(driver.name)}">${initials(driver.name)}</div><div><div class="fw6">${driver.name}</div><div class="c2 fs12">${driver.phone||'—'}</div></div><span class="ml-auto">${statusBadge(driver.status)}</span></div></div>`:''}
+    <div class="bg2 p14 rounded border">
+      <div class="fs11 fw6 c3 mb10">5 DERNIERS VERSEMENTS</div>
+      ${versements.length?`<table class="table"><thead><tr><th>Date</th><th>Montant</th><th>Méthode</th><th>Statut</th></tr></thead><tbody>${versements.slice(-5).reverse().map(vs=>`<tr><td class="fs12">${fmtDate(vs.date)}</td><td class="fw6">${fmt(vs.amount)}</td><td>${vs.method}</td><td>${statusBadge(vs.status)}</td></tr>`).join('')}</tbody></table>`:'<p class="c3 fs12">Aucun versement</p>'}
+    </div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-veh-detail')">Fermer</button>
+      <button class="btn btn-primary" onclick="modalAddVersement('${id}');Modal.close('modal-veh-detail')">+ Versement</button>`
+  });
+}
+
+function modalAddVehicle() {
+  const db = DB.get();
+  Modal.create({ id:'modal-add-veh', title:'🚗 Ajouter un véhicule',
+    content:`
+    <div class="fg"><label class="lbl">Immatriculation *</label><input type="text" class="inp" id="nv-plate" placeholder="DK-0000-AB" style="text-transform:uppercase"></div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Marque *</label><select class="inp" id="nv-brand"><option>Toyota</option><option>Hyundai</option><option>Kia</option><option>Nissan</option><option>Suzuki</option><option>Honda</option><option>Renault</option><option>Peugeot</option><option>Autre</option></select></div>
+      <div class="fg"><label class="lbl">Modèle *</label><input type="text" class="inp" id="nv-model" placeholder="Corolla"></div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Année *</label><input type="number" class="inp" id="nv-year" value="${new Date().getFullYear()}" min="2000" max="${new Date().getFullYear()+1}"></div>
+      <div class="fg"><label class="lbl">Carburant</label><select class="inp" id="nv-fuel"><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Électrique</option></select></div>
+    </div>
+    <div class="fg"><label class="lbl">Propriétaire *</label>
+      <select class="inp" id="nv-owner">
+        <option value="">— Sélectionner —</option>
+        ${db.owners.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}
+      </select>
+      ${db.owners.length===0?'<p class="fs11 camber mt4">⚠ Aucun propriétaire. <a href="#" onclick="Modal.close(\'modal-add-veh\');navigate(\'acces\')" style="color:var(--blue2)">Créer d\'abord un propriétaire</a></p>':''}
+    </div>
+    <div class="fg"><label class="lbl">Kilométrage actuel</label><input type="number" class="inp" id="nv-km" value="0" min="0"></div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-add-veh')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveVehicle()">Ajouter le véhicule</button>`
+  });
+}
+
+function saveVehicle() {
+  const plate = document.getElementById('nv-plate')?.value.trim().toUpperCase();
+  const brand = document.getElementById('nv-brand')?.value;
+  const model = document.getElementById('nv-model')?.value.trim();
+  const year = document.getElementById('nv-year')?.value;
+  const fuel = document.getElementById('nv-fuel')?.value;
+  const ownerId = document.getElementById('nv-owner')?.value;
+  const km = parseInt(document.getElementById('nv-km')?.value)||0;
+  if (!plate||!model||!ownerId) { toast('Champs obligatoires manquants','error'); return; }
+  const db = DB.get();
+  const owner = db.owners.find(o=>o.id===ownerId);
+  const v = { id:DB.genId('V'), plate, brand, model, year:parseInt(year), fuel, ownerId, ownerName:owner?.name||'', km, status:'active', createdAt:today() };
+  DB.push('vehicles', v);
+  Modal.close('modal-add-veh');
+  toast('Véhicule ajouté ✓','success');
+  navigate('vehicles');
+}
+
+function deleteVehicle(id) {
+  if (!confirm('Supprimer ce véhicule ? Ses versements et dépenses seront aussi supprimés.')) return;
+  const db = DB.get();
+  DB.save('vehicles', db.vehicles.filter(v=>v.id!==id));
+  DB.save('versements', db.versements.filter(v=>v.vehicleId!==id));
+  DB.save('depenses', db.depenses.filter(d=>d.vehicleId!==id));
+  toast('Véhicule supprimé','success');
+  navigate('vehicles');
+}
+
+// ── DRIVERS ──
+Pages.drivers = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb16 flex wrap gap8">
+      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Rechercher un chauffeur..." oninput="filterDrivers(this.value)"></div>
+      <button class="btn btn-primary" onclick="modalAddDriver()">+ Ajouter chauffeur</button>
+    </div>
+    <div class="stats-grid mb16">
+      ${[{l:'Total',v:db.drivers.length,i:'👤',c:'var(--blue)'},{l:'Actifs',v:db.drivers.filter(d=>d.status==='active').length,i:'✅',c:'var(--green)'},{l:'Suspendus',v:db.drivers.filter(d=>d.status==='suspended').length,i:'🚫',c:'var(--red)'},{l:'Non assignés',v:db.drivers.filter(d=>!d.vehicleId).length,i:'⏸',c:'var(--amber)'}].map(s=>`<div class="stat-card" style="--stat-color:${s.c}"><div class="stat-ico">${s.i}</div><div class="stat-val">${s.v}</div><div class="stat-lbl">${s.l}</div></div>`).join('')}
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">👤 Liste des chauffeurs</span></div>
+      <div class="tw"><table class="table" id="drivers-table">
+        <thead><tr><th>Chauffeur</th><th>Téléphone</th><th>Véhicule</th><th>Permis</th><th>Courses</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="drv-body">${renderDriversRows(db.drivers)}</tbody>
+      </table></div>
+    </div>
+  </div>`);
+};
+
+function renderDriversRows(list) {
+  const db = DB.get();
+  if (!list.length) return `<tr><td colspan="7"><div class="empty"><div class="empty-ico">👤</div><div class="empty-title">Aucun chauffeur</div></div></td></tr>`;
+  return list.map(d => {
+    const v = db.vehicles.find(x=>x.id===d.vehicleId);
+    return `<tr>
+      <td><div class="flex gap10 ai"><div class="av" style="background:${avatarColor(d.name)};width:34px;height:34px">${initials(d.name)}</div><div><div class="fw6">${d.name}</div><div class="c3 fs11">${d.email||'—'}</div></div></div></td>
+      <td class="mono fs12">${d.phone||'—'}</td>
+      <td>${v?`<span class="mono fs12">${v.plate}</span>`:'<span class="c3">—</span>'}</td>
+      <td class="fs12 c2">${d.license||'—'}</td>
+      <td class="mono">${(d.trips||0).toLocaleString('fr-SN')}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td><div class="flex gap6">
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="toggleDriverStatus('${d.id}')" title="${d.status==='active'?'Suspendre':'Activer'}">${d.status==='active'?'🚫':'✅'}</button>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="deleteDriver('${d.id}')" title="Supprimer">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterDrivers(q) {
+  const db = DB.get();
+  const list = db.drivers.filter(d=>(d.name+d.phone+d.email).toLowerCase().includes(q.toLowerCase()));
+  const body = document.getElementById('drv-body');
+  if (body) body.innerHTML = renderDriversRows(list);
+}
+
+function modalAddDriver() {
+  const db = DB.get();
+  Modal.create({ id:'modal-add-drv', title:'👤 Ajouter un chauffeur',
+    content:`
+    <div class="g2">
+      <div class="fg"><label class="lbl">Prénom *</label><input type="text" class="inp" id="nd-fn" placeholder="Moussa"></div>
+      <div class="fg"><label class="lbl">Nom *</label><input type="text" class="inp" id="nd-ln" placeholder="Diallo"></div>
+    </div>
+    <div class="fg"><label class="lbl">Téléphone *</label><input type="tel" class="inp" id="nd-phone" placeholder="+221 77 000 0000"></div>
+    <div class="fg"><label class="lbl">Email</label><input type="email" class="inp" id="nd-email" placeholder="chauffeur@email.com"></div>
+    <div class="fg"><label class="lbl">N° Permis *</label><input type="text" class="inp" id="nd-lic" placeholder="DKR-2024-000"></div>
+    <div class="fg"><label class="lbl">Véhicule assigné</label>
+      <select class="inp" id="nd-veh">
+        <option value="">— Non assigné —</option>
+        ${db.vehicles.map(v=>`<option value="${v.id}">${v.plate} — ${v.brand} ${v.model}</option>`).join('')}
+      </select></div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-add-drv')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveDriver()">Ajouter</button>`
+  });
+}
+
+function saveDriver() {
+  const fn = document.getElementById('nd-fn')?.value.trim();
+  const ln = document.getElementById('nd-ln')?.value.trim();
+  const phone = document.getElementById('nd-phone')?.value.trim();
+  const email = document.getElementById('nd-email')?.value.trim();
+  const license = document.getElementById('nd-lic')?.value.trim();
+  const vehicleId = document.getElementById('nd-veh')?.value;
+  if (!fn||!ln||!phone||!license) { toast('Champs obligatoires manquants','error'); return; }
+  const d = { id:DB.genId('D'), name:`${fn} ${ln}`, phone, email, license, vehicleId:vehicleId||null, status:'active', trips:0, createdAt:today() };
+  DB.push('drivers', d);
+  Modal.close('modal-add-drv');
+  toast('Chauffeur ajouté ✓','success');
+  navigate('drivers');
+}
+
+function toggleDriverStatus(id) {
+  const db = DB.get();
+  const d = db.drivers.find(x=>x.id===id);
+  if (!d) return;
+  DB.update('drivers', id, { status: d.status==='active'?'suspended':'active' });
+  toast(`Chauffeur ${d.status==='active'?'suspendu':'activé'}`, d.status==='active'?'warning':'success');
+  navigate('drivers');
+}
+
+function deleteDriver(id) {
+  if (!confirm('Supprimer ce chauffeur ?')) return;
+  const db = DB.get();
+  DB.save('drivers', db.drivers.filter(d=>d.id!==id));
+  toast('Chauffeur supprimé','success');
+  navigate('drivers');
+}
+
+// ── VERSEMENTS ──
+Pages.versements = function() {
+  const db = DB.get();
+  const paid = db.versements.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const pending = db.versements.filter(v=>v.status==='pending').reduce((s,v)=>s+v.amount,0);
+  const overdue = db.versements.filter(v=>v.status==='overdue').reduce((s,v)=>s+v.amount,0);
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb16 flex wrap gap8">
+      <div class="flex gap8 flex wrap">
+        <input type="date" class="inp" style="width:auto" onchange="filterVersements(this.value,'','')">
+        <select class="inp" style="width:160px" onchange="filterVersements('',this.value,'')">
+          <option value="">Tous statuts</option><option value="paid">Payé</option><option value="pending">En attente</option><option value="overdue">En retard</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="modalAddVersement('')">+ Enregistrer versement</button>
+    </div>
+    <div class="stats-grid mb16">
+      <div class="stat-card" style="--stat-color:var(--green)"><div class="stat-ico">✅</div><div class="stat-val cgreen">${fmt(paid)}</div><div class="stat-lbl">Versements payés</div></div>
+      <div class="stat-card" style="--stat-color:var(--amber)"><div class="stat-ico">⏳</div><div class="stat-val camber">${fmt(pending)}</div><div class="stat-lbl">En attente</div></div>
+      <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">⚠</div><div class="stat-val cred">${fmt(overdue)}</div><div class="stat-lbl">En retard</div></div>
+      <div class="stat-card" style="--stat-color:var(--blue)"><div class="stat-ico">📊</div><div class="stat-val">${db.versements.length}</div><div class="stat-lbl">Total transactions</div></div>
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">💳 Historique des versements</span><button class="btn btn-ghost btn-sm" onclick="exportVersements()">📥 Exporter</button></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Date</th><th>Véhicule</th><th>Chauffeur</th><th>Montant</th><th>Méthode</th><th>Note</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="vers-tbody">${renderVersementsRows(db.versements)}</tbody>
+      </table></div>
+    </div>
+  </div>`);
+};
+
+function renderVersementsRows(list) {
+  const db = DB.get();
+  if (!list.length) return `<tr><td colspan="8"><div class="empty"><div class="empty-ico">💳</div><div class="empty-title">Aucun versement enregistré</div></div></td></tr>`;
+  return list.slice().reverse().map(vs => {
+    const v = db.vehicles.find(x=>x.id===vs.vehicleId);
+    const d = db.drivers.find(x=>x.id===vs.driverId);
+    return `<tr>
+      <td class="fs12">${fmtDate(vs.date)}</td>
+      <td><span class="mono fs12">${v?.plate||'—'}</span></td>
+      <td>${d?.name||'—'}</td>
+      <td class="fw6 ccyan">${fmt(vs.amount)}</td>
+      <td><span class="badge badge-neutral">${vs.method}</span></td>
+      <td class="c2 fs12">${vs.note||'—'}</td>
+      <td>${statusBadge(vs.status)}</td>
+      <td><div class="flex gap6">
+        ${vs.status==='pending'?`<button class="btn btn-success btn-sm" onclick="confirmVersement('${vs.id}')">Confirmer</button>`:''}
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="deleteVersement('${vs.id}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterVersements(date, status, vehicle) {
+  const db = DB.get();
+  let list = db.versements;
+  if (date) list = list.filter(v=>v.date===date);
+  if (status) list = list.filter(v=>v.status===status);
+  const body = document.getElementById('vers-tbody');
+  if (body) body.innerHTML = renderVersementsRows(list);
+}
+
+function modalAddVersement(vehicleId) {
+  const db = DB.get();
+  Modal.create({ id:'modal-add-vers', title:'💳 Enregistrer un versement',
+    content:`
+    <div class="fg"><label class="lbl">Véhicule *</label>
+      <select class="inp" id="nvers-veh" onchange="updateDriverSel(this.value)">
+        <option value="">— Sélectionner —</option>
+        ${db.vehicles.map(v=>`<option value="${v.id}" ${v.id===vehicleId?'selected':''}>${v.plate} — ${v.brand} ${v.model}</option>`).join('')}
+      </select></div>
+    <div class="fg"><label class="lbl">Chauffeur</label>
+      <select class="inp" id="nvers-drv">
+        <option value="">— Sélectionner —</option>
+        ${db.drivers.map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}
+      </select></div>
+    <div class="fg"><label class="lbl">Montant (FCFA) *</label><input type="number" class="inp" id="nvers-amt" placeholder="90000" step="500"></div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Date *</label><input type="date" class="inp" id="nvers-date" value="${today()}"></div>
+      <div class="fg"><label class="lbl">Méthode</label><select class="inp" id="nvers-method"><option>cash</option><option>wave</option><option>orange-money</option><option>free-money</option><option>virement</option></select></div>
+    </div>
+    <div class="fg"><label class="lbl">Statut</label><select class="inp" id="nvers-status"><option value="paid">Payé</option><option value="pending">En attente</option><option value="overdue">En retard</option></select></div>
+    <div class="fg"><label class="lbl">Note</label><textarea class="inp" id="nvers-note" placeholder="Remarques..." rows="2"></textarea></div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-add-vers')">Annuler</button>
+      <button class="btn btn-success" onclick="saveVersement()">Enregistrer</button>`
+  });
+  if (vehicleId) {
+    setTimeout(() => updateDriverSel(vehicleId), 50);
+  }
+}
+
+function updateDriverSel(vehicleId) {
+  const db = DB.get();
+  const sel = document.getElementById('nvers-drv');
+  if (!sel) return;
+  const driver = db.drivers.find(d=>d.vehicleId===vehicleId);
+  if (driver) sel.value = driver.id;
+}
+
+function saveVersement() {
+  const vehicleId = document.getElementById('nvers-veh')?.value;
+  const driverId = document.getElementById('nvers-drv')?.value;
+  const amount = parseFloat(document.getElementById('nvers-amt')?.value);
+  const date = document.getElementById('nvers-date')?.value;
+  const method = document.getElementById('nvers-method')?.value;
+  const status = document.getElementById('nvers-status')?.value;
+  const note = document.getElementById('nvers-note')?.value.trim();
+  if (!vehicleId||!amount||!date) { toast('Champs obligatoires manquants','error'); return; }
+  DB.push('versements', { id:DB.genId('VS'), vehicleId, driverId:driverId||null, amount, date, method, status, note, createdAt:today() });
+  Modal.close('modal-add-vers');
+  toast('Versement enregistré ✓','success');
+  navigate('versements');
+}
+
+function confirmVersement(id) {
+  DB.update('versements', id, { status:'paid' });
+  toast('Versement confirmé ✓','success');
+  navigate('versements');
+}
+
+function deleteVersement(id) {
+  if (!confirm('Supprimer ce versement ?')) return;
+  const db = DB.get();
+  DB.save('versements', db.versements.filter(v=>v.id!==id));
+  toast('Versement supprimé','success');
+  navigate('versements');
+}
+
+function exportVersements() {
+  const db = DB.get();
+  const rows = [['Date','Véhicule','Chauffeur','Montant','Méthode','Note','Statut']];
+  db.versements.forEach(vs => {
+    const v = db.vehicles.find(x=>x.id===vs.vehicleId);
+    const d = db.drivers.find(x=>x.id===vs.driverId);
+    rows.push([vs.date, v?.plate||'', d?.name||'', vs.amount, vs.method, vs.note||'', vs.status]);
+  });
+  const csv = rows.map(r=>r.join(';')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'versements_flotte2.csv';
+  a.click();
+  toast('Export CSV téléchargé ✓','success');
+}
+
+// ── DEPENSES ──
+Pages.depenses = function() {
+  const db = DB.get();
+  const total = db.depenses.reduce((s,d)=>s+d.amount,0);
+  const catIcons = { carburant:'⛽', reparation:'🔧', assurance:'📋', entretien:'🛠', lavage:'🧼', amende:'🚔', autre:'📌' };
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb16 flex wrap gap8">
+      <div class="flex gap8">
+        <select class="inp" style="width:160px" onchange="filterDepenses(this.value)">
+          <option value="">Toutes catégories</option>
+          ${Object.keys(catIcons).map(c=>`<option value="${c}">${catIcons[c]} ${c}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="modalAddDepense()">+ Ajouter dépense</button>
+    </div>
+    <div class="g2 mb16">
+      <div class="card">
+        <div class="card-head"><span class="card-title">📊 Répartition dépenses</span></div>
+        <div class="card-body" style="height:240px"><canvas id="ch-dep"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">📈 Résumé</span></div>
+        <div class="card-body">
+          <div class="stat-card mb12" style="--stat-color:var(--red)"><div class="stat-val cred">${fmt(total)}</div><div class="stat-lbl">Total dépenses</div></div>
+          ${Object.keys(catIcons).map(cat => {
+            const s = db.depenses.filter(d=>d.category===cat).reduce((sum,d)=>sum+d.amount,0);
+            const pct = total ? Math.round(s/total*100) : 0;
+            return s>0?`<div class="mb10"><div class="flex jb fs12 mb4"><span>${catIcons[cat]} ${cat}</span><span class="fw6">${fmt(s)} (${pct}%)</span></div><div class="progress"><div class="progress-bar" style="width:${pct}%;background:var(--blue)"></div></div></div>`:'';
+          }).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">💸 Liste des dépenses</span><button class="btn btn-ghost btn-sm" onclick="exportDepenses()">📥 Exporter</button></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Date</th><th>Véhicule</th><th>Catégorie</th><th>Description</th><th>Montant</th><th>Actions</th></tr></thead>
+        <tbody id="dep-tbody">${renderDepensesRows(db.depenses)}</tbody>
+      </table></div>
+    </div>
+  </div>`);
+
+  setTimeout(() => {
+    const cats = Object.keys(catIcons);
+    const vals = cats.map(c => db.depenses.filter(d=>d.category===c).reduce((s,d)=>s+d.amount,0));
+    const filtered = cats.map((c,i)=>({c,v:vals[i]})).filter(x=>x.v>0);
+    if (filtered.length) {
+      mkChart('ch-dep', { type:'polarArea', data:{ labels:filtered.map(x=>x.c),
+        datasets:[{data:filtered.map(x=>x.v),backgroundColor:['rgba(59,107,204,.7)','rgba(239,69,69,.7)','rgba(245,166,35,.7)','rgba(16,201,122,.7)','rgba(0,212,255,.7)','rgba(139,92,246,.7)','rgba(236,72,153,.7)'],borderWidth:0}]
+      }, options:{...chartDef,scales:{r:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8fa3c8',backdropColor:'transparent'}}}}});
+    }
+  }, 50);
+};
+
+function renderDepensesRows(list) {
+  const db = DB.get();
+  const catIcons = { carburant:'⛽', reparation:'🔧', assurance:'📋', entretien:'🛠', lavage:'🧼', amende:'🚔', autre:'📌' };
+  if (!list.length) return `<tr><td colspan="6"><div class="empty"><div class="empty-ico">💸</div><div class="empty-title">Aucune dépense enregistrée</div></div></td></tr>`;
+  return list.slice().reverse().map(d => {
+    const v = db.vehicles.find(x=>x.id===d.vehicleId);
+    return `<tr>
+      <td class="fs12">${fmtDate(d.date)}</td>
+      <td><span class="mono fs12">${v?.plate||'—'}</span></td>
+      <td><span class="badge badge-neutral">${catIcons[d.category]||'📌'} ${d.category}</span></td>
+      <td class="fs13">${d.description||'—'}</td>
+      <td class="fw6 cred">${fmt(d.amount)}</td>
+      <td><button class="btn btn-ghost btn-sm btn-icon" onclick="deleteDepense('${d.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterDepenses(cat) {
+  const db = DB.get();
+  const list = cat ? db.depenses.filter(d=>d.category===cat) : db.depenses;
+  const body = document.getElementById('dep-tbody');
+  if (body) body.innerHTML = renderDepensesRows(list);
+}
+
+function modalAddDepense() {
+  const db = DB.get();
+  Modal.create({ id:'modal-add-dep', title:'💸 Ajouter une dépense',
+    content:`
+    <div class="fg"><label class="lbl">Véhicule *</label>
+      <select class="inp" id="nd2-veh">
+        <option value="">— Sélectionner —</option>
+        ${db.vehicles.map(v=>`<option value="${v.id}">${v.plate} — ${v.brand} ${v.model}</option>`).join('')}
+      </select></div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Catégorie *</label>
+        <select class="inp" id="nd2-cat"><option>carburant</option><option>reparation</option><option>assurance</option><option>entretien</option><option>lavage</option><option>amende</option><option>autre</option></select></div>
+      <div class="fg"><label class="lbl">Date *</label><input type="date" class="inp" id="nd2-date" value="${today()}"></div>
+    </div>
+    <div class="fg"><label class="lbl">Montant (FCFA) *</label><input type="number" class="inp" id="nd2-amt" placeholder="0" step="100"></div>
+    <div class="fg"><label class="lbl">Description *</label><input type="text" class="inp" id="nd2-desc" placeholder="Description de la dépense"></div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-add-dep')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveDepense()">Enregistrer</button>`
+  });
+}
+
+function saveDepense() {
+  const vehicleId = document.getElementById('nd2-veh')?.value;
+  const category = document.getElementById('nd2-cat')?.value;
+  const date = document.getElementById('nd2-date')?.value;
+  const amount = parseFloat(document.getElementById('nd2-amt')?.value);
+  const description = document.getElementById('nd2-desc')?.value.trim();
+  if (!vehicleId||!amount||!description) { toast('Champs obligatoires manquants','error'); return; }
+  DB.push('depenses', { id:DB.genId('DE'), vehicleId, category, date, amount, description, createdAt:today() });
+  Modal.close('modal-add-dep');
+  toast('Dépense ajoutée ✓','success');
+  navigate('depenses');
+}
+
+function deleteDepense(id) {
+  if (!confirm('Supprimer cette dépense ?')) return;
+  const db = DB.get();
+  DB.save('depenses', db.depenses.filter(d=>d.id!==id));
+  toast('Dépense supprimée','success');
+  navigate('depenses');
+}
+
+function exportDepenses() {
+  const db = DB.get();
+  const rows = [['Date','Véhicule','Catégorie','Description','Montant']];
+  db.depenses.forEach(d => {
+    const v = db.vehicles.find(x=>x.id===d.vehicleId);
+    rows.push([d.date, v?.plate||'', d.category, d.description, d.amount]);
+  });
+  const csv = rows.map(r=>r.join(';')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'depenses_flotte2.csv';
+  a.click();
+  toast('Export CSV téléchargé ✓','success');
+}
+
+// ── ANALYSE ──
+Pages.analyse = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="g2 mb16">
+      <div class="card">
+        <div class="card-head"><span class="card-title">📈 Versements par mois</span></div>
+        <div class="card-body" style="height:240px"><canvas id="ch-monthly"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">🏆 Performance par véhicule</span></div>
+        <div class="card-body" style="height:240px"><canvas id="ch-perf"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">📊 Bilan par propriétaire</span></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Propriétaire</th><th>Véhicules</th><th>Versements totaux</th><th>Dépenses totales</th><th>Solde net</th><th>Statut</th></tr></thead>
+        <tbody>
+          ${db.owners.map(o=>{
+            const vehIds = db.vehicles.filter(v=>v.ownerId===o.id).map(v=>v.id);
+            const totalV = db.versements.filter(vs=>vehIds.includes(vs.vehicleId)&&vs.status==='paid').reduce((s,vs)=>s+vs.amount,0);
+            const totalD = db.depenses.filter(d=>vehIds.includes(d.vehicleId)).reduce((s,d)=>s+d.amount,0);
+            const net = totalV - totalD;
+            return `<tr>
+              <td><div class="flex gap8 ai"><div class="av" style="background:${avatarColor(o.name)};width:28px;height:28px;font-size:11px">${initials(o.name)}</div>${o.name}</div></td>
+              <td><span class="badge badge-info">${vehIds.length}</span></td>
+              <td class="fw6 ccyan">${fmt(totalV)}</td>
+              <td class="fw6 cred">${fmt(totalD)}</td>
+              <td class="fw6 ${net>=0?'cgreen':'cred'}">${fmt(net)}</td>
+              <td>${statusBadge(o.status)}</td>
+            </tr>`;
+          }).join('') || `<tr><td colspan="6"><div class="empty"><div class="empty-ico">📊</div><div class="empty-title">Aucun propriétaire enregistré</div></div></td></tr>`}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`);
+
+  setTimeout(() => {
+    // Monthly versements
+    const months = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+    const byMonth = Array(12).fill(0);
+    db.versements.filter(v=>v.status==='paid').forEach(v => {
+      const m = new Date(v.date).getMonth();
+      if (!isNaN(m)) byMonth[m] += v.amount;
+    });
+    mkChart('ch-monthly', { type:'bar', data:{ labels:months,
+      datasets:[{label:'Versements (FCFA)',data:byMonth,backgroundColor:'rgba(59,107,204,.7)',borderRadius:5,borderSkipped:false}]
+    }, options:{...chartDef}});
+
+    // Vehicle performance
+    const vehLabels = db.vehicles.map(v=>v.plate);
+    const vehVals = db.vehicles.map(v=>db.versements.filter(vs=>vs.vehicleId===v.id&&vs.status==='paid').reduce((s,vs)=>s+vs.amount,0));
+    if (vehLabels.length) {
+      mkChart('ch-perf', { type:'bar', data:{ labels:vehLabels,
+        datasets:[{label:'Revenus (FCFA)',data:vehVals,backgroundColor:['rgba(59,107,204,.8)','rgba(0,212,255,.8)','rgba(16,201,122,.8)','rgba(245,166,35,.8)','rgba(239,69,69,.8)','rgba(139,92,246,.8)'],borderRadius:5,borderSkipped:false}]
+      }, options:{...chartDef,indexAxis:'y'}});
+    }
+  }, 50);
+};
+
+// ── RAPPORTS ──
+Pages.rapports = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="card mb16">
+      <div class="card-head"><span class="card-title">📋 Générer un rapport</span></div>
+      <div class="card-body">
+        <div class="g2 mb16">
+          <div class="fg"><label class="lbl">Date de début</label><input type="date" class="inp" id="rpt-from" value="${new Date().getFullYear()+'-01-01'}"></div>
+          <div class="fg"><label class="lbl">Date de fin</label><input type="date" class="inp" id="rpt-to" value="${today()}"></div>
+        </div>
+        <div class="fg mb16"><label class="lbl">Propriétaire</label>
+          <select class="inp" id="rpt-owner">
+            <option value="">Tous les propriétaires</option>
+            ${db.owners.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex gap10 flex wrap">
+          <button class="btn btn-primary" onclick="genReport()">📋 Générer rapport</button>
+          <button class="btn btn-ghost" onclick="exportVersements()">📊 Export versements CSV</button>
+          <button class="btn btn-ghost" onclick="exportDepenses()">💸 Export dépenses CSV</button>
+        </div>
+      </div>
+    </div>
+    <div id="report-result"></div>
+  </div>`);
+};
+
+function genReport() {
+  const db = DB.get();
+  const from = document.getElementById('rpt-from')?.value;
+  const to = document.getElementById('rpt-to')?.value;
+  const ownerId = document.getElementById('rpt-owner')?.value;
+  let vehIds = db.vehicles.map(v=>v.id);
+  if (ownerId) vehIds = db.vehicles.filter(v=>v.ownerId===ownerId).map(v=>v.id);
+  let versements = db.versements.filter(v=>vehIds.includes(v.vehicleId));
+  let depenses = db.depenses.filter(d=>vehIds.includes(d.vehicleId));
+  if (from) { versements=versements.filter(v=>v.date>=from); depenses=depenses.filter(d=>d.date>=from); }
+  if (to) { versements=versements.filter(v=>v.date<=to); depenses=depenses.filter(d=>d.date<=to); }
+  const totalV = versements.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const totalD = depenses.reduce((s,d)=>s+d.amount,0);
+  const net = totalV - totalD;
+  document.getElementById('report-result').innerHTML = `
+  <div class="card">
+    <div class="card-head"><span class="card-title">📋 Rapport — ${fmtDate(from)} au ${fmtDate(to)}</span></div>
+    <div class="card-body">
+      <div class="stats-grid mb16">
+        <div class="stat-card" style="--stat-color:var(--cyan)"><div class="stat-ico">💰</div><div class="stat-val ccyan">${fmt(totalV)}</div><div class="stat-lbl">Total encaissé</div></div>
+        <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">💸</div><div class="stat-val cred">${fmt(totalD)}</div><div class="stat-lbl">Total dépenses</div></div>
+        <div class="stat-card" style="--stat-color:${net>=0?'var(--green)':'var(--red)'}"><div class="stat-ico">${net>=0?'📈':'📉'}</div><div class="stat-val ${net>=0?'cgreen':'cred'}">${fmt(net)}</div><div class="stat-lbl">Bénéfice net</div></div>
+        <div class="stat-card" style="--stat-color:var(--blue)"><div class="stat-ico">📊</div><div class="stat-val">${versements.length}</div><div class="stat-lbl">Transactions</div></div>
+      </div>
+      <div class="alert alert-info fs12">📅 Période : <strong>${fmtDate(from)}</strong> → <strong>${fmtDate(to)}</strong> | Véhicules analysés : <strong>${vehIds.length}</strong></div>
+    </div>
+  </div>`;
+  toast('Rapport généré ✓','success');
+}
+
+// ── ALERTS ──
+Pages.alerts = function() {
+  const db = DB.get();
+  const unread = db.alerts.filter(a=>!a.read).length;
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb16">
+      <div><span class="fw6 fs14">🔔 Alertes</span> ${unread>0?`<span class="nav-badge" style="position:static;margin-left:8px">${unread}</span>`:''}</div>
+      <div class="flex gap8">
+        <button class="btn btn-ghost btn-sm" onclick="markAllRead()">✓ Tout lire</button>
+        <button class="btn btn-primary btn-sm" onclick="modalAddAlert()">+ Ajouter alerte</button>
+      </div>
+    </div>
+    ${db.alerts.length === 0 ? `<div class="empty"><div class="empty-ico">🔔</div><div class="empty-title">Aucune alerte</div></div>` :
+    db.alerts.slice().reverse().map(a=>`
+    <div class="alert alert-${a.type}" style="${a.read?'opacity:.5':''}; margin-bottom:10px; cursor:pointer" onclick="markRead('${a.id}')">
+      <div style="flex:1">
+        <div class="fw6 fs13 mb4">${a.title} ${!a.read?'<span style="width:7px;height:7px;background:var(--red);border-radius:50%;display:inline-block;vertical-align:middle"></span>':''}</div>
+        <div class="fs12">${a.message}</div>
+      </div>
+      <div class="flex fc ai" style="gap:6px;flex-shrink:0">
+        <span class="fs11 c3">${a.time||''}</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="event.stopPropagation();deleteAlert('${a.id}')">🗑</button>
+      </div>
+    </div>`).join('')}
+  </div>`);
+};
+
+function markRead(id) { DB.update('alerts', id, { read:true }); navigate('alerts'); }
+function markAllRead() {
+  const db = DB.get();
+  DB.save('alerts', db.alerts.map(a=>({...a,read:true})));
+  toast('Toutes les alertes marquées comme lues','success');
+  navigate('alerts');
+}
+function deleteAlert(id) {
+  const db = DB.get();
+  DB.save('alerts', db.alerts.filter(a=>a.id!==id));
+  navigate('alerts');
+}
+function modalAddAlert() {
+  Modal.create({ id:'modal-add-alert', title:'🔔 Ajouter une alerte',
+    content:`
+    <div class="fg"><label class="lbl">Type</label><select class="inp" id="na-type"><option value="info">Info</option><option value="warning">Avertissement</option><option value="danger">Danger</option><option value="success">Succès</option></select></div>
+    <div class="fg"><label class="lbl">Titre *</label><input type="text" class="inp" id="na-title" placeholder="Titre de l'alerte"></div>
+    <div class="fg"><label class="lbl">Message *</label><textarea class="inp" id="na-msg" rows="3" placeholder="Description..."></textarea></div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-add-alert')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveAlert()">Créer</button>`
+  });
+}
+function saveAlert() {
+  const type = document.getElementById('na-type')?.value;
+  const title = document.getElementById('na-title')?.value.trim();
+  const message = document.getElementById('na-msg')?.value.trim();
+  if (!title||!message) { toast('Champs obligatoires manquants','error'); return; }
+  DB.push('alerts', { id:DB.genId('AL'), type, title, message, time:'À l\'instant', read:false, createdAt:today() });
+  Modal.close('modal-add-alert');
+  toast('Alerte créée ✓','success');
+  navigate('alerts');
+}
+
+// ── ACCÈS (ADMIN) ──
+Pages.acces = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="flex jb ai mb20">
+      <div>
+        <h2 class="fw7 fs15 mb4">🔐 Gestion des accès propriétaires</h2>
+        <p class="c3 fs12">Créez et gérez les comptes de vos clients propriétaires</p>
+      </div>
+      <button class="btn btn-primary" onclick="modalCreateOwner()">+ Créer un propriétaire</button>
+    </div>
+
+    <div class="alert alert-info mb16 fs12">
+      <div>🔑 <strong>Compte Admin :</strong> ${db.admin.email} · Accédez via l'onglet "Administrateur" sur la page de connexion</div>
+    </div>
+
+    <div class="card mb16">
+      <div class="card-head"><span class="card-title">👥 Propriétaires — Comptes d'accès</span></div>
+      ${db.owners.length === 0 ? `<div class="card-body"><div class="empty"><div class="empty-ico">👥</div><div class="empty-title">Aucun propriétaire créé</div><p class="fs12 c3 mb12">Créez votre premier client propriétaire</p><button class="btn btn-primary btn-sm" onclick="modalCreateOwner()">+ Créer</button></div></div>` :
+      `<div class="tw"><table class="table">
+        <thead><tr><th>Propriétaire</th><th>Email</th><th>Téléphone</th><th>Véhicules</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${db.owners.map(o=>{
+            const vcount = db.vehicles.filter(v=>v.ownerId===o.id).length;
+            return `<tr>
+              <td><div class="flex gap10 ai"><div class="av" style="background:${avatarColor(o.name)};width:32px;height:32px;font-size:12px">${initials(o.name)}</div><div><div class="fw6">${o.name}</div><div class="c3 fs11">ID: ${o.id}</div></div></div></td>
+              <td class="fs12">${o.email}</td>
+              <td class="mono fs12">${o.phone||'—'}</td>
+              <td><span class="badge badge-info">${vcount} véhicule${vcount>1?'s':''}</span></td>
+              <td>${statusBadge(o.status)}</td>
+              <td><div class="flex gap6">
+                <button class="btn btn-ghost btn-sm" onclick="showOwnerLink('${o.id}')">🔗 Lien accès</button>
+                <button class="btn btn-ghost btn-sm" onclick="toggleOwnerStatus('${o.id}')">${o.status==='active'?'🚫 Désactiver':'✅ Activer'}</button>
+                <button class="btn btn-ghost btn-sm btn-icon" onclick="deleteOwner('${o.id}')">🗑</button>
+              </div></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">🔑 Modifier mot de passe admin</span></div>
+      <div class="card-body" style="max-width:400px">
+        <div class="fg"><label class="lbl">Nouveau mot de passe</label><input type="password" class="inp" id="new-admin-pass" placeholder="••••••••"></div>
+        <div class="fg"><label class="lbl">Confirmer</label><input type="password" class="inp" id="new-admin-pass2" placeholder="••••••••"></div>
+        <button class="btn btn-primary" onclick="changeAdminPass()">Changer le mot de passe</button>
+      </div>
+    </div>
+  </div>`);
+};
+
+function changeAdminPass() {
+  const p1 = document.getElementById('new-admin-pass')?.value;
+  const p2 = document.getElementById('new-admin-pass2')?.value;
+  if (!p1||!p2) { toast('Remplissez les deux champs','error'); return; }
+  if (p1 !== p2) { toast('Les mots de passe ne correspondent pas','error'); return; }
+  if (p1.length < 6) { toast('Mot de passe trop court (min 6 caractères)','error'); return; }
+  const db = DB.get();
+  db.admin.password = p1;
+  DB.set(db);
+  toast('Mot de passe admin modifié ✓','success');
+}
+
+function modalCreateOwner() {
+  Modal.create({ id:'modal-create-owner', title:'🏢 Créer un propriétaire',
+    content:`
+    <div class="alert alert-info mb16 fs12">Le propriétaire pourra se connecter via l'onglet "Propriétaire" ou via son lien unique.</div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Prénom *</label><input type="text" class="inp" id="no-fn"></div>
+      <div class="fg"><label class="lbl">Nom *</label><input type="text" class="inp" id="no-ln"></div>
+    </div>
+    <div class="fg"><label class="lbl">Email *</label><input type="email" class="inp" id="no-email" placeholder="proprietaire@email.com"></div>
+    <div class="fg"><label class="lbl">Téléphone</label><input type="tel" class="inp" id="no-phone" placeholder="+221 77 000 0000"></div>
+    <div class="fg"><label class="lbl">Mot de passe *</label>
+      <div class="flex gap8 ai">
+        <input type="text" class="inp flex-1" id="no-pass" value="${Math.random().toString(36).slice(-8).toUpperCase()}" placeholder="Mot de passe">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('no-pass').value=Math.random().toString(36).slice(-8).toUpperCase()">🔄</button>
+      </div>
+      <p class="fs11 c3 mt4">Communiquez ce mot de passe au propriétaire</p>
+    </div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-create-owner')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveOwner()">Créer et activer</button>`
+  });
+}
+
+function saveOwner() {
+  const fn = document.getElementById('no-fn')?.value.trim();
+  const ln = document.getElementById('no-ln')?.value.trim();
+  const email = document.getElementById('no-email')?.value.trim();
+  const phone = document.getElementById('no-phone')?.value.trim();
+  const pass = document.getElementById('no-pass')?.value.trim();
+  if (!fn||!ln||!email||!pass) { toast('Champs obligatoires manquants','error'); return; }
+  const db = DB.get();
+  if (db.owners.find(o=>o.email===email)) { toast('Cet email est déjà utilisé','error'); return; }
+  const owner = { id:DB.genId('O'), name:`${fn} ${ln}`, email, phone, password:pass, linkToken:genToken(), status:'active', createdAt:today() };
+  DB.push('owners', owner);
+  Modal.close('modal-create-owner');
+  toast(`Propriétaire ${owner.name} créé ✓`,'success');
+  navigate('acces');
+}
+
+function showOwnerLink(id) {
+  const db = DB.get();
+  const owner = db.owners.find(o=>o.id===id);
+  if (!owner) return;
+  const link = `${baseUrl()}?token=${owner.linkToken}`;
+  Modal.create({ id:'modal-owner-link', title:`🔗 Accès de ${owner.name}`, size:'sm',
+    content:`
+    <div class="fg"><label class="lbl">Email</label><input class="inp" value="${owner.email}" readonly></div>
+    <div class="fg"><label class="lbl">Mot de passe</label><input class="inp" value="${owner.password}" readonly></div>
+    <div class="fg"><label class="lbl">Lien d'accès direct (sans mot de passe)</label>
+      <div class="flex gap8 ai">
+        <div class="link-box flex-1">${link}</div>
+        <button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Lien copié ✓','success'))">📋</button>
+      </div>
+      <p class="fs11 c3 mt4">Partagez ce lien avec le propriétaire. Il sera connecté automatiquement.</p>
+    </div>
+    <div class="fg"><label class="lbl">Onglet de connexion propriétaire</label>
+      <p class="fs12 c2">Sur la page de connexion → onglet "🏢 Propriétaire" → email + mot de passe</p>
+    </div>`,
+    footer:`<button class="btn btn-ghost" onclick="Modal.close('modal-owner-link')">Fermer</button>
+      <button class="btn btn-primary" onclick="navigator.clipboard.writeText('${link}').then(()=>{toast('Lien copié ✓','success');Modal.close('modal-owner-link')})">📋 Copier le lien</button>`
+  });
+}
+
+function toggleOwnerStatus(id) {
+  const db = DB.get();
+  const o = db.owners.find(x=>x.id===id);
+  if (!o) return;
+  DB.update('owners', id, { status: o.status==='active'?'inactive':'active' });
+  toast(`Compte ${o.status==='active'?'désactivé':'activé'}`, o.status==='active'?'warning':'success');
+  navigate('acces');
+}
+
+function deleteOwner(id) {
+  if (!confirm('Supprimer ce propriétaire ? Ses véhicules resteront mais sans propriétaire assigné.')) return;
+  const db = DB.get();
+  DB.save('owners', db.owners.filter(o=>o.id!==id));
+  toast('Propriétaire supprimé','success');
+  navigate('acces');
+}
+
+// ── CHATBOT ──
+Pages.chatbot = function() {
+  inj(`
+  <div class="page-section">
+    <div class="g2" style="gap:16px;align-items:start">
+      <div class="chat-win">
+        <div style="background:linear-gradient(135deg,var(--bg2),var(--bg3));padding:14px 18px;border-bottom:1px solid var(--bd)">
+          <div class="flex gap10 ai">
+            <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px">🤖</div>
+            <div><div class="fw6 fs14">Assistant FLOTTE 2.0</div><div class="c3 fs11 flex ai gap6"><span class="sdot active"></span> En ligne</div></div>
+          </div>
+        </div>
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="chat-msg bot">
+            <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">🤖</div>
+            <div class="bubble">Bonjour ! Je suis votre assistant FLOTTE 2.0. Je peux vous aider à analyser votre flotte, vos finances et vos performances.<br><br>Que puis-je faire pour vous ?</div>
+          </div>
+        </div>
+        <div class="chat-inp-area">
+          <input type="text" class="chat-inp" id="chat-inp" placeholder="Posez votre question..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn btn-primary btn-icon" onclick="sendChat()">➤</button>
+        </div>
+      </div>
+      <div class="flex fc gap12">
+        <div class="card">
+          <div class="card-head"><span class="card-title">⚡ Questions rapides</span></div>
+          <div class="card-body flex fc gap6">
+            ${['Quel est le bilan de ma flotte ?','Quels versements sont en retard ?','Combien de véhicules sont actifs ?','Quel est le total de mes dépenses ?','Combien de propriétaires ont des accès ?','Génère un résumé complet'].map(q=>`<button class="btn btn-ghost btn-sm" style="text-align:left;justify-content:flex-start" onclick="askBot('${q}')">${q}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`);
+};
+
+function sendChat() {
+  const inp = document.getElementById('chat-inp');
+  const msg = (inp?.value||'').trim();
+  if (!msg) return;
+  inp.value = '';
+  addChatMsg(msg,'user');
+  setTimeout(() => respondChat(msg), 500);
+}
+
+function askBot(q) { const i = document.getElementById('chat-inp'); if(i)i.value=q; sendChat(); }
+
+function addChatMsg(text, role) {
+  const msgs = document.getElementById('chat-msgs');
+  if (!msgs) return;
+  const d = document.createElement('div');
+  d.className = `chat-msg ${role}`;
+  d.innerHTML = role==='bot'
+    ? `<div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">🤖</div><div class="bubble">${text}</div>`
+    : `<div class="bubble">${text}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function respondChat(msg) {
+  const db = DB.get();
+  const lower = msg.toLowerCase();
+  const totalV = db.versements.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const totalD = db.depenses.reduce((s,d)=>s+d.amount,0);
+  const overdue = db.versements.filter(v=>v.status==='overdue');
+  const pending = db.versements.filter(v=>v.status==='pending');
+  let resp = 'Je peux vous aider ! Demandez-moi le bilan, les versements en retard, les dépenses, ou le statut de vos véhicules.';
+
+  if (lower.includes('bilan')||lower.includes('résumé')||lower.includes('flotte')) {
+    resp = `📊 <strong>Bilan de votre flotte :</strong><br>
+    • 🚗 Véhicules : <strong>${db.vehicles.length}</strong> (${db.vehicles.filter(v=>v.status==='active').length} actifs)<br>
+    • 👤 Chauffeurs : <strong>${db.drivers.length}</strong> (${db.drivers.filter(d=>d.status==='active').length} actifs)<br>
+    • 💰 Total encaissé : <strong>${fmt(totalV)}</strong><br>
+    • 💸 Total dépenses : <strong>${fmt(totalD)}</strong><br>
+    • 📈 Bénéfice net : <strong style="color:${totalV-totalD>=0?'var(--green)':'var(--red)'}">${fmt(totalV-totalD)}</strong>`;
+  } else if (lower.includes('retard')||lower.includes('overdue')) {
+    resp = overdue.length === 0 ? '✅ Aucun versement en retard ! Félicitations.'
+      : `⚠️ <strong>${overdue.length} versement(s) en retard :</strong><br>` + overdue.map(vs=>{
+        const v=db.vehicles.find(x=>x.id===vs.vehicleId);
+        const d=db.drivers.find(x=>x.id===vs.driverId);
+        return `• ${v?.plate||'—'} — ${d?.name||'—'} — <strong>${fmt(vs.amount)}</strong>`;
+      }).join('<br>');
+  } else if (lower.includes('actif')||lower.includes('véhicule')) {
+    resp = `🚗 Véhicules actifs : <strong>${db.vehicles.filter(v=>v.status==='active').length}/${db.vehicles.length}</strong><br>
+    En maintenance : ${db.vehicles.filter(v=>v.status==='maintenance').length} · Inactifs : ${db.vehicles.filter(v=>v.status==='inactive').length}`;
+  } else if (lower.includes('dépense')) {
+    resp = `💸 Total dépenses : <strong>${fmt(totalD)}</strong><br>Nombre d'opérations : <strong>${db.depenses.length}</strong>`;
+  } else if (lower.includes('propriétaire')||lower.includes('accès')||lower.includes('client')) {
+    resp = `👥 Propriétaires enregistrés : <strong>${db.owners.length}</strong><br>Comptes actifs : <strong>${db.owners.filter(o=>o.status==='active').length}</strong>`;
+  } else if (lower.includes('en attente')||lower.includes('pending')) {
+    resp = pending.length===0 ? '✅ Aucun versement en attente.'
+      : `⏳ <strong>${pending.length} versement(s) en attente</strong> de confirmation — Total : <strong>${fmt(pending.reduce((s,v)=>s+v.amount,0))}</strong>`;
+  }
+  addChatMsg(resp,'bot');
+}
+
+// ── PARAMETRES ──
+Pages.parametres = function() {
+  const db = DB.get();
+  inj(`
+  <div class="page-section">
+    <div class="g2">
+      <div class="flex fc gap16">
+        <div class="card">
+          <div class="card-head"><span class="card-title">👤 Profil administrateur</span></div>
+          <div class="card-body">
+            <div class="flex center fc mb20">
+              <div class="av" style="width:64px;height:64px;font-size:22px;background:linear-gradient(135deg,var(--blue),var(--cyan));margin-bottom:10px">${db.admin.initials||'NG'}</div>
+              <div class="fw6 fs15">${db.admin.name}</div>
+              <div class="c3 fs12">${db.admin.email} · Super Admin</div>
+            </div>
+            <div class="fg"><label class="lbl">Nom complet</label><input type="text" class="inp" id="pr-name" value="${db.admin.name}"></div>
+            <div class="fg"><label class="lbl">Email (login)</label><input type="email" class="inp" id="pr-email" value="${db.admin.email}"></div>
+            <button class="btn btn-primary btn-block" onclick="saveAdminProfile()">Sauvegarder le profil</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">🗄️ Données locales</span></div>
+          <div class="card-body">
+            ${[
+              ['Véhicules',db.vehicles.length],
+              ['Chauffeurs',db.drivers.length],
+              ['Propriétaires',db.owners.length],
+              ['Versements',db.versements.length],
+              ['Dépenses',db.depenses.length],
+              ['Alertes',db.alerts.length],
+            ].map(([l,v])=>`<div class="flex jb fs12" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span class="c2">${l}</span><span class="fw6 badge badge-info">${v}</span></div>`).join('')}
+            <div class="flex gap8 mt14">
+              <button class="btn btn-ghost btn-sm flex-1" onclick="exportAllData()">📥 Exporter tout</button>
+              <button class="btn btn-danger btn-sm flex-1" onclick="resetAllData()">🗑 Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex fc gap16">
+        <div class="card">
+          <div class="card-head"><span class="card-title">🔒 Changer le mot de passe admin</span></div>
+          <div class="card-body">
+            <div class="fg"><label class="lbl">Mot de passe actuel</label><input type="password" class="inp" id="pw-cur"></div>
+            <div class="fg"><label class="lbl">Nouveau mot de passe</label><input type="password" class="inp" id="pw-new"></div>
+            <div class="fg"><label class="lbl">Confirmer</label><input type="password" class="inp" id="pw-new2"></div>
+            <button class="btn btn-primary btn-block" onclick="changePassAdmin()">Changer le mot de passe</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">ℹ️ Informations système</span></div>
+          <div class="card-body">
+            ${[['Application','FLOTTE 2.0'],['Admin','ngaryservicepro@gmail.com'],['Stockage','localStorage (navigateur)'],['Version','2.0.0 — Multi-tenant'],['Propriétaires actifs',db.owners.filter(o=>o.status==='active').length+' / '+db.owners.length]].map(([l,v])=>`<div class="flex jb fs12" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span class="c3">${l}</span><span class="fw6">${v}</span></div>`).join('')}
+            <button class="btn btn-danger btn-sm mt14 btn-block" onclick="doLogout()">🚪 Déconnexion</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`);
+};
+
+function saveAdminProfile() {
+  const name = document.getElementById('pr-name')?.value.trim();
+  const email = document.getElementById('pr-email')?.value.trim();
+  if (!name||!email) { toast('Champs obligatoires','error'); return; }
+  const db = DB.get();
+  db.admin.name = name;
+  db.admin.email = email;
+  db.admin.initials = initials(name);
+  DB.set(db);
+  App.currentUser.name = name;
+  App.currentUser.email = email;
+  App.currentUser.initials = initials(name);
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-av').textContent = initials(name);
+  toast('Profil mis à jour ✓','success');
+}
+
+function changePassAdmin() {
+  const db = DB.get();
+  const cur = document.getElementById('pw-cur')?.value;
+  const nw = document.getElementById('pw-new')?.value;
+  const nw2 = document.getElementById('pw-new2')?.value;
+  if (cur !== db.admin.password) { toast('Mot de passe actuel incorrect','error'); return; }
+  if (!nw||nw.length<6) { toast('Nouveau mot de passe trop court','error'); return; }
+  if (nw !== nw2) { toast('Les mots de passe ne correspondent pas','error'); return; }
+  db.admin.password = nw;
+  DB.set(db);
+  toast('Mot de passe modifié ✓','success');
+}
+
+function exportAllData() {
+  const db = DB.get();
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'flotte2_backup.json';
+  a.click();
+  toast('Sauvegarde exportée ✓','success');
+}
+
+function resetAllData() {
+  if (!confirm('⚠️ ATTENTION : Toutes les données (véhicules, chauffeurs, versements, dépenses, propriétaires) seront supprimées.\n\nLe compte admin sera conservé.\n\nConfirmer ?')) return;
+  const db = DB.get();
+  const adminBackup = db.admin;
+  DB.set({ ...DB.defaults(), admin: adminBackup });
+  toast('Données réinitialisées. Compte admin conservé.','warning');
+  navigate('dashboard');
+}
+
+// ================================================================
+// PAGES — OWNER PORTAL
+// ================================================================
+
+// ── OWNER HOME ──
+Pages['owner-portal'] = function() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const owner = db.owners.find(o=>o.id===ownerId);
+  if (!owner) { inj('<div class="empty"><div class="empty-ico">🔒</div><div class="empty-title">Compte non trouvé</div></div>'); return; }
+  const myVehicles = db.vehicles.filter(v=>v.ownerId===ownerId);
+  const vehIds = myVehicles.map(v=>v.id);
+  const myVers = db.versements.filter(vs=>vehIds.includes(vs.vehicleId));
+  const totalV = myVers.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const totalD = db.depenses.filter(d=>vehIds.includes(d.vehicleId)).reduce((s,d)=>s+d.amount,0);
+  const pending = myVers.filter(v=>v.status==='pending').length;
+  const overdue = myVers.filter(v=>v.status==='overdue').length;
+
+  inj(`
+  <div class="page-section">
+    <div class="owner-accent-card mb20">
+      <div class="flex gap16 ai flex wrap">
+        <div class="av" style="width:58px;height:58px;font-size:20px;background:linear-gradient(135deg,var(--blue),var(--cyan));flex-shrink:0">${initials(owner.name)}</div>
+        <div style="flex:1">
+          <h2 class="fw7 fs18">${owner.name}</h2>
+          <p class="c2 fs13">${owner.email}${owner.phone?' · '+owner.phone:''}</p>
+          <p class="c3 fs11">Membre depuis ${fmtDate(owner.createdAt)}</p>
+        </div>
+        <div class="flex gap16 flex wrap">
+          <div style="text-align:center"><div class="fw7 fs22 ccyan">${myVehicles.length}</div><div class="c3 fs11">Véhicules</div></div>
+          <div style="text-align:center"><div class="fw7 fs22 cgreen">${fmt(totalV-totalD)}</div><div class="c3 fs11">Bénéfice net</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid mb16">
+      <div class="stat-card" style="--stat-color:var(--green)"><div class="stat-ico">💰</div><div class="stat-val cgreen">${fmt(totalV)}</div><div class="stat-lbl">Total encaissé</div></div>
+      <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">💸</div><div class="stat-val cred">${fmt(totalD)}</div><div class="stat-lbl">Total dépenses</div></div>
+      <div class="stat-card" style="--stat-color:var(--amber)"><div class="stat-ico">⏳</div><div class="stat-val camber">${pending}</div><div class="stat-lbl">En attente</div></div>
+      <div class="stat-card" style="--stat-color:var(--blue)"><div class="stat-ico">🚗</div><div class="stat-val">${myVehicles.filter(v=>v.status==='active').length}</div><div class="stat-lbl">Véhicules actifs</div></div>
+    </div>
+
+    ${overdue>0?`<div class="alert alert-danger mb16">⚠️ <strong>${overdue} versement(s)</strong> en retard sur votre flotte. <button class="btn btn-ghost btn-sm" onclick="navigate('owner-versements')">Voir →</button></div>`:''}
+
+    <div class="section-title">Mes véhicules</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px">
+      ${myVehicles.map(v=>vehicleCard(v)).join('')||`<div class="empty"><div class="empty-ico">🚗</div><div class="empty-title">Aucun véhicule assigné</div><p class="fs12 c3">Contactez votre administrateur</p></div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">💳 Derniers versements</span><button class="btn btn-ghost btn-sm" onclick="navigate('owner-versements')">Voir tout →</button></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Date</th><th>Véhicule</th><th>Montant</th><th>Méthode</th><th>Statut</th></tr></thead>
+        <tbody>${myVers.slice(-6).reverse().map(vs=>{
+          const v=db.vehicles.find(x=>x.id===vs.vehicleId);
+          return `<tr><td class="fs12">${fmtDate(vs.date)}</td><td><span class="mono fs12">${v?.plate||'—'}</span></td><td class="fw6 ccyan">${fmt(vs.amount)}</td><td><span class="badge badge-neutral">${vs.method}</span></td><td>${statusBadge(vs.status)}</td></tr>`;
+        }).join('')||`<tr><td colspan="5"><div class="empty"><div class="empty-ico">💳</div><div class="empty-title">Aucun versement</div></div></td></tr>`}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`);
+};
+
+// ── OWNER VEHICLES ──
+Pages['owner-vehicles'] = function() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const myVehicles = db.vehicles.filter(v=>v.ownerId===ownerId);
+  inj(`
+  <div class="page-section">
+    <div class="stats-grid mb16">
+      ${[{l:'Total',v:myVehicles.length,i:'🚗',c:'var(--blue)'},{l:'Actifs',v:myVehicles.filter(v=>v.status==='active').length,i:'✅',c:'var(--green)'},{l:'Maintenance',v:myVehicles.filter(v=>v.status==='maintenance').length,i:'🔧',c:'var(--amber)'},{l:'Inactifs',v:myVehicles.filter(v=>v.status==='inactive').length,i:'⏸',c:'var(--red)'}].map(s=>`<div class="stat-card" style="--stat-color:${s.c}"><div class="stat-ico">${s.i}</div><div class="stat-val">${s.v}</div><div class="stat-lbl">${s.l}</div></div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+      ${myVehicles.map(v=>vehicleCard(v)).join('')||`<div class="empty" style="grid-column:1/-1"><div class="empty-ico">🚗</div><div class="empty-title">Aucun véhicule assigné</div></div>`}
+    </div>
+  </div>`);
+};
+
+// ── OWNER VERSEMENTS ──
+Pages['owner-versements'] = function() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const vehIds = db.vehicles.filter(v=>v.ownerId===ownerId).map(v=>v.id);
+  const myVers = db.versements.filter(vs=>vehIds.includes(vs.vehicleId));
+  const totalV = myVers.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  inj(`
+  <div class="page-section">
+    <div class="stats-grid mb16">
+      <div class="stat-card" style="--stat-color:var(--green)"><div class="stat-ico">✅</div><div class="stat-val cgreen">${fmt(totalV)}</div><div class="stat-lbl">Total encaissé</div></div>
+      <div class="stat-card" style="--stat-color:var(--amber)"><div class="stat-ico">⏳</div><div class="stat-val camber">${myVers.filter(v=>v.status==='pending').length}</div><div class="stat-lbl">En attente</div></div>
+      <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">⚠</div><div class="stat-val cred">${myVers.filter(v=>v.status==='overdue').length}</div><div class="stat-lbl">En retard</div></div>
+      <div class="stat-card" style="--stat-color:var(--blue)"><div class="stat-ico">📊</div><div class="stat-val">${myVers.length}</div><div class="stat-lbl">Total transactions</div></div>
+    </div>
+    <div class="card"><div class="card-head"><span class="card-title">💳 Mes versements</span></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Date</th><th>Véhicule</th><th>Chauffeur</th><th>Montant</th><th>Méthode</th><th>Statut</th></tr></thead>
+        <tbody>${myVers.slice().reverse().map(vs=>{
+          const v=db.vehicles.find(x=>x.id===vs.vehicleId);
+          const d=db.drivers.find(x=>x.id===vs.driverId);
+          return `<tr><td class="fs12">${fmtDate(vs.date)}</td><td><span class="mono fs12">${v?.plate||'—'}</span></td><td>${d?.name||'—'}</td><td class="fw6 ccyan">${fmt(vs.amount)}</td><td><span class="badge badge-neutral">${vs.method}</span></td><td>${statusBadge(vs.status)}</td></tr>`;
+        }).join('')||`<tr><td colspan="6"><div class="empty"><div class="empty-ico">💳</div><div class="empty-title">Aucun versement</div></div></td></tr>`}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`);
+};
+
+// ── OWNER DEPENSES ──
+Pages['owner-depenses'] = function() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const vehIds = db.vehicles.filter(v=>v.ownerId===ownerId).map(v=>v.id);
+  const myDep = db.depenses.filter(d=>vehIds.includes(d.vehicleId));
+  const total = myDep.reduce((s,d)=>s+d.amount,0);
+  const catIcons = { carburant:'⛽', reparation:'🔧', assurance:'📋', entretien:'🛠', lavage:'🧼', amende:'🚔', autre:'📌' };
+  inj(`
+  <div class="page-section">
+    <div class="stat-card mb16" style="--stat-color:var(--red)"><div class="stat-ico">💸</div><div class="stat-val cred">${fmt(total)}</div><div class="stat-lbl">Total dépenses</div></div>
+    <div class="card"><div class="card-head"><span class="card-title">💸 Mes dépenses</span></div>
+      <div class="tw"><table class="table">
+        <thead><tr><th>Date</th><th>Véhicule</th><th>Catégorie</th><th>Description</th><th>Montant</th></tr></thead>
+        <tbody>${myDep.slice().reverse().map(d=>{
+          const v=db.vehicles.find(x=>x.id===d.vehicleId);
+          return `<tr><td class="fs12">${fmtDate(d.date)}</td><td><span class="mono fs12">${v?.plate||'—'}</span></td><td><span class="badge badge-neutral">${catIcons[d.category]||'📌'} ${d.category}</span></td><td>${d.description}</td><td class="fw6 cred">${fmt(d.amount)}</td></tr>`;
+        }).join('')||`<tr><td colspan="5"><div class="empty"><div class="empty-ico">💸</div><div class="empty-title">Aucune dépense</div></div></td></tr>`}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`);
+};
+
+// ── OWNER RAPPORTS ──
+Pages['owner-rapports'] = function() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const vehIds = db.vehicles.filter(v=>v.ownerId===ownerId).map(v=>v.id);
+  const myVers = db.versements.filter(vs=>vehIds.includes(vs.vehicleId));
+  const myDep = db.depenses.filter(d=>vehIds.includes(d.vehicleId));
+  const totalV = myVers.filter(v=>v.status==='paid').reduce((s,v)=>s+v.amount,0);
+  const totalD = myDep.reduce((s,d)=>s+d.amount,0);
+  inj(`
+  <div class="page-section">
+    <div class="card mb16">
+      <div class="card-head"><span class="card-title">📋 Rapport de ma flotte</span></div>
+      <div class="card-body" style="height:260px"><canvas id="ch-owner-monthly"></canvas></div>
+    </div>
+    <div class="stats-grid mb16">
+      <div class="stat-card" style="--stat-color:var(--cyan)"><div class="stat-ico">💰</div><div class="stat-val ccyan">${fmt(totalV)}</div><div class="stat-lbl">Total encaissé</div></div>
+      <div class="stat-card" style="--stat-color:var(--red)"><div class="stat-ico">💸</div><div class="stat-val cred">${fmt(totalD)}</div><div class="stat-lbl">Total dépenses</div></div>
+      <div class="stat-card" style="--stat-color:${totalV-totalD>=0?'var(--green)':'var(--red)'}"><div class="stat-ico">📈</div><div class="stat-val ${totalV-totalD>=0?'cgreen':'cred'}">${fmt(totalV-totalD)}</div><div class="stat-lbl">Bénéfice net</div></div>
+    </div>
+    <button class="btn btn-ghost" onclick="ownerExport()">📥 Exporter mes données</button>
+  </div>`);
+
+  setTimeout(() => {
+    const months = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+    const byMonth = Array(12).fill(0);
+    myVers.filter(v=>v.status==='paid').forEach(v => { const m = new Date(v.date).getMonth(); if(!isNaN(m)) byMonth[m]+=v.amount; });
+    mkChart('ch-owner-monthly', { type:'bar', data:{ labels:months,
+      datasets:[{label:'Versements (FCFA)',data:byMonth,backgroundColor:'rgba(59,107,204,.7)',borderRadius:5,borderSkipped:false}]
+    }, options:{...chartDef}});
+  }, 50);
+};
+
+function ownerExport() {
+  const db = DB.get();
+  const ownerId = App.currentUser.ownerId;
+  const vehIds = db.vehicles.filter(v=>v.ownerId===ownerId).map(v=>v.id);
+  const myVers = db.versements.filter(vs=>vehIds.includes(vs.vehicleId));
+  const rows = [['Date','Véhicule','Montant','Méthode','Statut']];
+  myVers.forEach(vs => {
+    const v = db.vehicles.find(x=>x.id===vs.vehicleId);
+    rows.push([vs.date, v?.plate||'', vs.amount, vs.method, vs.status]);
+  });
+  const csv = rows.map(r=>r.join(';')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mes_versements.csv';
+  a.click();
+  toast('Export téléchargé ✓','success');
+}
+
+// ================================================================
+// INJECT HELPER
+// ================================================================
+function inj(html) {
+  const c = document.getElementById('page-content');
+  if (c) c.innerHTML = html;
+}
+
+// ================================================================
+// START
+// ================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Restore sidebar state
+  const sbc = localStorage.getItem('sbCollapsed') === 'true';
+  if (sbc) {
+    document.getElementById('sidebar')?.classList.add('collapsed');
+    document.getElementById('main')?.classList.add('sb-collapsed');
+  }
+  // Mobile sidebar: close on outside click
+  document.addEventListener('click', e => {
+    const sb = document.getElementById('sidebar');
+    if (sb?.classList.contains('mob-open') && !sb.contains(e.target) && e.target.id !== 'mob-menu')
+      sb.classList.remove('mob-open');
+  });
+  // Check direct link token
+  if (!checkDirectLink()) {
+    // Show auth screen normally
+  }
+});
+</script>
+</body>
+</html>
